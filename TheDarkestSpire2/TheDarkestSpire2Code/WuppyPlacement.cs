@@ -93,10 +93,6 @@ public static class WuppyPlacement
         Vector2 bottomCenter = new(b.Position.X + b.Size.X * 0.5f, b.End.Y);
         wuppy.GlobalPosition += feet.Value - bottomCenter;
 
-        // [진단] 위치가 이상할 때 원인 확인용 (godot.log에서 [우피] 검색)
-        MainFile.Logger.Info($"[우피] 주인={owner.Entity?.Player?.Character?.Id.Entry} 판정={owner.Hitbox.GetGlobalRect()} " +
-            $"몸범위={owner.Visuals?.Bounds?.GetGlobalRect()} 목표발밑={feet} 우피몸(이동전)={b} 우피위치={wuppy.GlobalPosition}");
-
         // 주인보다 앞에 그림
         var parent = wuppy.GetParent();
         if (parent == owner.GetParent() && wuppy.GetIndex() < owner.GetIndex())
