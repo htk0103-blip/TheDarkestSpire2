@@ -44,7 +44,8 @@
 5. `MainFile.cs`는 패치 클래스를 **하나씩** 적용함 (한 패치가 실패해도 나머지는 적용). `PatchAll`로 바꾸지 말 것.
 6. 멀티플레이 동기화: 게임 상태를 바꾸는 행동은 `GameAction` + `INetAction` 구조체로 만들어 `RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue`로 실행.
    무작위는 게임 RNG를 쓰거나, 모든 PC에서 같은 결과가 나오는 시드 기반 난수를 사용 (시간·로컬 상태 금지).
-7. 이 PC는 git 저장소가 아님. 큰 수정 전에는 백업하거나 `git init`을 권장할 것.
+7. 솔루션 폴더가 git 저장소임 (기본 브랜치 `main`). 큰 수정 전에는 현재 상태가 커밋되어 있는지 확인할 것.
+   `MonsterPatterns.xlsx` 원본은 게임 폴더에 있고 `backup\MonsterPatterns.xlsx`는 **자동으로 갱신되지 않는 복사본**이므로, 표를 바꾼 뒤 백업하려면 다시 복사해서 커밋할 것.
 
 ## 게임 코드 확인 (디컴파일)
 
