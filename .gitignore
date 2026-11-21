@@ -1,0 +1,16 @@
+# Rider 개인 설정
+.idea/
+.vs/
+*.user
+
+# 빌드 결과물
+bin/
+obj/
+publish/
+
+# Godot 자동 생성 파일
+.godot/
+
+# Python 캐시 (tools 폴더)
+__pycache__/
+*.pyc

@@ -1,0 +1,121 @@
+# The Darkest Spire 2 (다키스톤) — Slay the Spire 2 모드
+
+슬레이 더 스파이어 2(StS2)를 **2~4인 협동 멀티플레이 중심**으로 바꾸는 모드.
+템플릿: Alchyr ModTemplate-StS2 (BaseLib 의존). 사용자는 Rider로 빌드하고, 코드는 Claude가 작성한다.
+사용자와의 대화·코드 주석은 **한국어**, 쉬운 말로 (사용자는 코드를 전문적으로 읽는 사람이 아님).
+
+## 경로
+
+| 무엇 | 경로 |
+|---|---|
+| 솔루션 | `C:\Users\htk03\RiderProjects\TheDarkestSpire2\TheDarkestSpire2.sln` |
+| 모드 코드 (.cs) | `TheDarkestSpire2\TheDarkestSpire2Code\` |
+| 현지화 (카드 설명) | `TheDarkestSpire2\TheDarkestSpire2\localization\{kor,eng}\cards.json` |
+| 모드 메타 | `TheDarkestSpire2\TheDarkestSpire2.json` (id `TheDarkestSpire2`, BaseLib ≥ 3.4.7) |
+| 게임 | `C:\Program Files (x86)\Steam\steamapps\common\Slay the Spire 2` (현재 **v0.113.1**) |
+| 게임 코드 dll | `<게임>\data_sts2_windows_x86_64\sts2.dll` |
+| 설치된 모드 (빌드 결과) | `<게임>\mods\TheDarkestSpire2\` (dll, pck, **MonsterPatterns.xlsx**) |
+| 게임 원본 현지화 (GDRE로 추출, v0.113) | `C:\Users\htk03\sts2-decompiled\localization\{kor,eng}\*.json` |
+| 옛 디컴파일 소스 (v0.111, 참고만) | `C:\Users\htk03\sts2-decompiled\` |
+| MegaDot (pck 내보내기용) | `Directory.Build.props`의 `GodotPath` |
+| 로컬 멀티 테스트용 다른 사람 모드 | `C:\Users\htk03\RiderProjects\STS2_DualRoleAdventure-master` (아래 참고) |
+| 게임 로그 | `C:\Users\htk03\AppData\Roaming\SlayTheSpire2\logs\godot.log` (이전 실행 기록은 같은 폴더의 `godot<날짜시간>.log`) |
+
+## 빌드 / 적용
+
+- **코드(.cs)만 바꿨으면 Build** → dll이 `mods\TheDarkestSpire2\`로 복사됨.
+- **현지화(cards.json)를 바꿨으면 Publish** 필요 (설명 문구는 .pck에 들어감). Build만 하면 반영 안 됨.
+- `MonsterPatterns.xlsx`는 모드가 실행 중에 직접 읽음 → **저장만 하면 다음 몬스터 의도부터 반영** (빌드 불필요).
+- 게임 시작 시 로그에 `패치 적용 완료: 성공 N, 실패 M`이 찍힘. 실패가 있으면 `패치 실패: <클래스> — <이유>` 줄 확인.
+- 멀티 테스트는 DualRoleAdventure(로컬 멀티) 모드로 한 PC에서 2~4인.
+
+## ⚠️ 주의 (반복해서 생긴 문제)
+
+1. **Rider가 파일을 옛 내용으로 덮어씀**: Claude가 파일을 고친 뒤 Rider 탭에 옛 내용이 남아 있으면 Rider가 다시 저장해서 수정이 사라졌음
+   (예: `public` 추가가 빠져 빌드 오류, 패치 일부가 통째로 사라짐).
+   → 사용자는 "다른 애플리케이션으로 전환 시 파일 저장"을 껐음. 그래도 **수정 후에는 파일을 다시 읽어 의도대로 들어갔는지 확인**하고,
+   이상하면 사용자에게 Rider 탭을 "저장 안 함"으로 닫고 `파일 → 디스크에서 모두 다시 불러오기`(Ctrl+Alt+Y) 하라고 안내.
+2. **사용자가 직접 조절한 상수는 건드리지 말 것** (예: `MonsterTargetDisplay.cs`의 화살표 `ArcBase`, `ArcPerDistance`, `ArcPerMonster` 값).
+   파일을 고치기 전에 항상 현재 디스크 내용을 기준으로 수정.
+3. **아주 작은 메서드(자동 속성 getter/setter 등, IL 16바이트 이하)는 Harmony로 패치하지 말 것** — JIT 인라인 때문에 패치가 무시될 수 있음.
+   (예: `MonsterModel.NextMove` setter, `AttackIntent.DamageCalc` getter 대신 더 큰 메서드나 지연 계산을 사용함)
+4. 게임 업데이트로 메서드 이름/매개변수가 바뀜. 패치 대상과 Harmony 매개변수 이름(`__instance`, `ref bool shouldRemove` 등)은
+   **반드시 현재 sts2.dll로 확인** (아래 "게임 코드 확인").
+5. `MainFile.cs`는 패치 클래스를 **하나씩** 적용함 (한 패치가 실패해도 나머지는 적용). `PatchAll`로 바꾸지 말 것.
+6. 멀티플레이 동기화: 게임 상태를 바꾸는 행동은 `GameAction` + `INetAction` 구조체로 만들어 `RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue`로 실행.
+   무작위는 게임 RNG를 쓰거나, 모든 PC에서 같은 결과가 나오는 시드 기반 난수를 사용 (시간·로컬 상태 금지).
+7. 이 PC는 git 저장소가 아님. 큰 수정 전에는 백업하거나 `git init`을 권장할 것.
+
+## 게임 코드 확인 (디컴파일)
+
+- 정식 디컴파일러 권장: `dotnet tool install -g ilspycmd` → `ilspycmd -t <형식 전체이름> "<sts2.dll>"`
+- 설치 전에는 `tools\` 의 간이 도구 사용 (Python 3 필요):
+  - `python tools\il.py "<sts2.dll>" find "SludgeSpinner::"` — 메서드 찾기
+  - `python tools\il.py "<sts2.dll>" dis "NCreature::StartDeathAnim$"` — IL 보기 (async 본문은 `<메서드>d__N::MoveNext`)
+  - `python tools\il.py "<sts2.dll>" refs "CreatureCmd::GainBlock"` — 그 메서드를 부르는 곳 찾기
+  - `python tools\meta.py "<sts2.dll>" __params__ NCreature::StartDeathAnim` — 매개변수 이름 (Harmony 패치용)
+- 카드/몬스터 이름·설명은 게임 원본 현지화 JSON에서 확인 (키: `카드ID대문자_밑줄.title/.description`, 몬스터 `SLUDGE_SPINNER.moves.OIL_SPRAY.title`).
+
+## 코드 구성과 규칙
+
+### 방어도 카드 → "플레이어 1명(나 포함)" 대상
+- 공통: `AnyPlayerBlockCards.cs`
+  - 다른 플레이어가 살아 있으면 대상 타입 AnyAlly(고를 때는 AnyPlayer로 나도 선택 가능), 혼자면 Self.
+  - `CreatureCmd.GainBlock`의 받는 사람만 고른 대상으로 바꿈. **방어도 외 부가 효과는 카드 쓴 사람에게 그대로**.
+  - 민첩은 쓴 사람 기준, 손상(Frail)은 받는 사람 기준, 소수점 버림.
+- 캐릭터별 목록 + 개별 패치 (파일명 앞에 캐릭터 이름):
+  `Ironclad_`, `Silent_`, `Regent_`, `Necrobinder_`, `Defect_`, `Colorless_`, `Fool_AnyPlayerBlockCards.cs`
+  → 새 캐릭터를 추가하면 `AnyPlayerBlockCards.Types`에 목록을 합칠 것.
+- 개별 변경:
+  - 도발(Taunt): 취약을 **모든 적**에게.
+  - 다리 걸기(LegSweep): 약화를 **모든 적**에게 1 (강화 2) — v0.113 원본은 2로 올랐지만 우리 값 유지 중.
+  - 구르기/흐릿함: 부가 방어도 효과도 고른 대상에게. 범접 불가(Untouchable): 모든 플레이어에게 방어도.
+  - 글리터스트림: 다음 턴 방어도도 대상에게. 반사(Reflect): 반사 효과도 대상에게.
+  - 반항(Defy): 무작위 적 1명에게 약화 2. 뼛조각(BoneShards) 포함.
+  - 포석(TheGambit): **비용 1**, 무작위 살아 있는 플레이어에게 방어도, 즉사 효과 삭제.
+  - 부양(Lift): 대상은 원본 그대로(다른 플레이어), **방어도 +4** (11→15, 강화 20).
+  - 가로막기(Intercept): 원래 확률로 등장 (한때 막았다가 되돌림).
+  - 풀(Fool): 스킬 10장 적용. **와 초(WahCho)·와 초 키(WahChoKi)는 적 단일 대상 공격이라 제외** (처리 방식 미정).
+  - 싸움 준비(ExpectAFight): v0.113에서 효과가 바뀌어 설명도 새 효과로 수정함.
+- 카드 설명: `cards.json`에 `"키.description"` 덮어쓰기. 형식 `플레이어 1명에게 [gold]방어도[/gold]를 {Block:diff()} 줍니다.`
+  / `Give a player {Block:diff()} [gold]Block[/gold].` 원본 문장 구조·변수·줄바꿈은 유지, 효과 받는 쪽이 헷갈리면 "내가/그 플레이어에게"만 추가.
+
+### 멀티 화면 배치 / 위치 번호
+- `PlayerPositions.cs`: 위치 번호. **가장 오른쪽(화면 중앙 쪽)이 1번**, 왼쪽으로 4번까지. 모든 플레이어 화면에서 같은 번호.
+  - 기본 = 로비 슬롯 순서. 전투 밖 교환은 런 끝까지 유지(저장 파일에는 안 남김), 전투 중 교환은 그 전투만.
+  - `GetLiving`: 전투 중 **죽은 캐릭터를 빼고 앞에서부터 다시 매긴 번호** → 화면 표시·몬스터 공격 위치에 사용. 화면 배치 순서는 원래 번호.
+- `MultiplayerLayoutPatch.cs`: 모든 플레이어를 앞줄 한 줄로, 겹치지 않게, 화면 안에. 골골이(Osty)는 네크로바인더 오른쪽 아래 고정·크기 고정. 1인은 원본.
+- `PlayerPositionLabels.cs`: 머리 위 위치 번호(테스트용, `Show`로 끔). 모든 번호는 같은 높이(가장 키 큰 플레이어 판정 영역 윗변 - 70).
+- `PlayerListPositionPatch.cs`: 왼쪽 위 목록에 번호 표시·번호 순 정렬, 내 체력바에 흰색 둥근 테두리.
+- `PositionSwapButton.cs` + `PositionSwapAction.cs`: 전투 중 위치 변경(턴 종료 버튼 오른쪽). 요청 → 상대 수락 → 요청자 에너지 1 소모, 그 전투만. 요청은 요청자의 그 턴 동안만 유효.
+- `RunPositionSwap.cs`: 전투 밖 ▲▼ 버튼(목록 아래). 요청 → 수락, 무료·무제한, 런 끝까지.
+- `WuppyPlacement.cs`: 우피(v0.113 신규 펫)는 **캐릭터 → 위치 번호 → (화살표 끝 자리) → 우피** 순서로 위에 쌓음.
+  우피는 기준점과 그림 사이 간격이 있어서 **실제 그려진 몸의 아랫변**을 목표 자리에 맞춤. 우피 사망 시 몬스터처럼 가루가 되어 사라짐.
+  `[우피]` 진단 로그가 남아 있음 → 문제없으면 다음 수정 때 지우기로 함.
+
+### 몬스터 공격 패턴 (엑셀로 설정)
+- 표: `<게임>\mods\TheDarkestSpire2\MonsterPatterns.xlsx` — 시트 `2인`/`3인`/`4인` (전투 플레이어 수로 선택). 사용자가 직접 관리.
+  - 열은 **머리글 이름**으로 찾음: `몬스터 ID`, `기술 ID`, `피해 배수`, `방식`(고정/무작위), `무작위 대상 수`.
+  - 공격 위치: 머리글이 숫자(1~4)인 열에 `v` 표시 (현재 사용 중, 화면 순서대로 4|3|2|1), 또는 `공격 위치` 열에 `1,2`.
+  - 위치와 배수가 비어 있으면 원래 게임대로 (방식만 적혀 있어도 무시).
+  - ID는 대소문자·밑줄 무관, 기술 ID 끝 `_MOVE` 생략 가능 (예: `SludgeSpinner` / `OIL_SPRAY_MOVE`).
+- `MonsterPatternTable.cs`: xlsx 직접 읽기(zip+XML), 파일이 바뀌면 자동으로 다시 읽음.
+- `MonsterPatternTargeting.cs`: 규칙 적용.
+  - 의도가 정해지면 **공격할 위치 번호**를 고정(무작위는 이때 한 번 뽑음). 실제 공격은 그 위치에 **공격 순간 서 있는 캐릭터**가 맞음 (위치 기준).
+  - 빈 위치: 고정 방식은 한 명이라도 맞으면 무시, 아무도 없으면 무작위 캐릭터. 무작위 방식은 빈 위치를 무작위 캐릭터로 채움.
+  - 피해 = 원래 피해 × 배수 (의도 숫자와 실제 피해 모두), 그 뒤 힘·약화·취약 적용. 부가 효과(약화 등)도 맞은 대상에게만.
+  - 무작위 시드 = 런 시드 + 층 + 몬스터 번호 + 의도 기록 수 + 기술 이름 → 모든 PC에서 같은 결과.
+  - 한계: 부하가 대신 공격하는 몬스터는 부하 ID로 줄을 따로 넣어야 함. 효과가 나중에 주는 피해(조이기 등)·반격 피해(가시)는 배수 미적용.
+- `MonsterTargetDisplay.cs`: 몬스터 의도 아이콘 → 대상 머리 위 번호로 가는 **빨간 아치 화살표**(속 빈 삼각형 화살촉), 두 번 맞으면 `×2`.
+  0.1초마다 확인하고 바뀐 것만 다시 계산 (성능 고려 — 매 프레임 계산하지 말 것). 우피·위치 번호 배치도 여기서 갱신.
+
+## DualRoleAdventure (다른 사람 모드, 로컬 멀티용)
+- v0.113.1에 맞게 Claude가 고쳐 둠 (빌드 결과는 `<게임>\mods\DualRoleAdventure\`). 게임이 업데이트되면 이 모드도 다시 깨질 수 있음.
+- 풀(Fool)이 있는 로컬 멀티에서 검은 화면이 한 번 있었으나 재현되지 않음.
+
+## 남은 일 / 미정
+- 풀의 와 초·와 초 키(공격+방어도) 처리 방식.
+- 부양을 "나 포함" 대상으로 바꿀지.
+- 다리 걸기 약화 수치를 원본(2)에 맞출지.
+- 몬스터 패턴 표 3인·4인 시트 채우기 (사용자 작업), 부하 몬스터 ID 찾아 주기.
+- `[우피]` 진단 로그 제거.
