@@ -172,6 +172,20 @@ public static class MonsterPatterns
         return seed;
     }
 
+    /// <summary>
+    /// 지금 쓰는 기술 기준 무작위 값. salt가 같으면 모든 PC에서 같은 값
+    /// (게임 난수 흐름은 건드리지 않음)
+    /// </summary>
+    public static ulong SeededRandom(MonsterModel monster, ulong salt)
+    {
+        var move = monster.NextMove;
+        var combat = monster.CombatState;
+        if (move == null || combat == null) return salt;
+        int logCount = monster.MoveStateMachine?.StateLog.Count ?? 0;
+        ulong seed = MakeSeed(monster, move, combat, logCount) ^ ((salt + 1UL) * 0x8CB92BA72F3D8DD7UL);
+        return new SplitMix(seed).Next();
+    }
+
     /// <summary>모든 컴퓨터에서 같은 결과가 나오는 간단한 난수 (게임 난수 흐름은 건드리지 않음)</summary>
     sealed class SplitMix
     {

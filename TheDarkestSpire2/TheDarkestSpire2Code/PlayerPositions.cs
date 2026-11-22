@@ -105,7 +105,43 @@ public static class PlayerPositions
     /// 살아 있는 플레이어를 맨 뒤 위치로 보내고, 그 뒤에 있던 사람들은 한 칸씩 앞으로 당김
     /// (현재 전투에서만 유지, 시체 자리는 그대로). 실제로 움직였으면 true
     /// </summary>
-    public static bool MoveToLast(Player player)
+    public static bool MoveToLast(Player player) =>
+        MoveWithinLiving(player, (_, count) => count - 1);
+
+    /// <summary>
+    /// 살아 있는 플레이어를 '지금과 다른' 무작위 위치로 옮기고, 나머지는 순서를 유지한 채 밀리거나 당겨짐
+    /// (현재 전투에서만 유지, 시체 자리는 그대로). random은 모든 PC에서 같은 값이어야 함
+    /// </summary>
+    public static bool MoveToRandomOther(Player player, ulong random) =>
+        MoveWithinLiving(player, (current, count) =>
+        {
+            int pick = (int)(random % (ulong)(count - 1)); // 내 자리를 뺀 나머지 중에서 고름
+            return pick >= current ? pick + 1 : pick;
+        });
+
+    /// <summary>
+    /// 살아 있는 플레이어들을 steps칸 뒤로 밀고, 그 자리의 사람들은 앞으로 당겨짐
+    /// 맨 뒤를 넘으면 맨 뒤까지만. 함께 밀리는 사람들끼리의 앞뒤 순서는 유지
+    /// (현재 전투에서만 유지, 시체 자리는 그대로). 실제로 움직였으면 true
+    /// </summary>
+    public static bool PushBack(IEnumerable<Player> players, int steps)
+    {
+        bool moved = false;
+        int limit = int.MaxValue; // 이번 사람이 갈 수 있는 가장 뒤 순번 (이미 밀린 사람을 넘지 않게)
+        foreach (var player in players.OrderByDescending(Get).ToList()) // 뒤쪽 사람부터
+        {
+            moved |= MoveWithinLiving(player, (current, count) =>
+            {
+                int target = Math.Min(current + steps, Math.Min(count - 1, limit));
+                limit = target - 1;
+                return target;
+            });
+        }
+        return moved;
+    }
+
+    /// <summary>chooseIndex(현재 순번, 살아 있는 수) = 새 순번 (0부터). 실제로 움직였으면 true</summary>
+    static bool MoveWithinLiving(Player player, Func<int, int, int> chooseIndex)
     {
         var combat = player.Creature?.CombatState;
         if (combat == null || player.Creature is not { IsAlive: true }) return false;
@@ -114,12 +150,16 @@ public static class PlayerPositions
             .Where(p => p.Creature != null && p.Creature.IsAlive)
             .OrderBy(Get)
             .ToList();
-        if (living.Count <= 1 || living[^1] == player) return false;
+        if (living.Count <= 1) return false;
+
+        int current = living.IndexOf(player);
+        int target = chooseIndex(current, living.Count);
+        if (current < 0 || target == current) return false;
 
         // 살아 있는 사람들이 쓰던 자리 번호는 그대로 두고, 그 자리에 서는 순서만 바꿈
         var slots = living.Select(Get).ToList();
-        living.Remove(player);
-        living.Add(player);
+        living.RemoveAt(current);
+        living.Insert(target, player);
 
         var map = CombatOverrides.GetValue(combat, _ => new Dictionary<ulong, int>());
         for (int i = 0; i < living.Count; i++) map[living[i].NetId] = slots[i];

@@ -8,15 +8,20 @@ using MegaCrit.Sts2.Core.Models.Monsters;
 namespace TheDarkestSpire2.TheDarkestSpire2Code;
 
 // ============================================================================
-//  몬스터 기술에 맞으면 곧바로 마지막 위치로 이동
-//  - 대상 기술은 아래 IsMoveToLastAttack에 한 줄씩 추가
+//  몬스터 기술에 맞으면 곧바로 위치 이동
+//  - 마지막 위치로 이동: 아래 IsMoveToLastAttack에 한 줄씩 추가
+//  - 무작위 위치로 이동: 아래 IsMoveToRandomAttack에 한 줄씩 추가
+//    (지금과 다른 위치로 가고, 나머지는 순서를 유지한 채 밀리거나 당겨짐)
+//    무작위 값은 모든 PC에서 같음 (MonsterPatterns.SeededRandom)
+//  - 몇 칸 뒤로 밀기: 아래 PushBackSteps에 칸 수와 함께 한 줄씩 추가
+//    (맨 뒤를 넘으면 맨 뒤까지만, 그 자리의 사람들은 앞으로 당겨짐)
 //  - 방어도로 피해를 전부 막아도 '맞은 것'으로 봄
 //  - 골골이·우피가 대신 맞아도 원래 대상이었던 플레이어가 이동
 //  - 맞고 죽은 플레이어는 이동하지 않음
 //  - 여러 명이 맞으면 그 사람들끼리의 앞뒤 순서를 유지한 채 뒤로 이동
 //  - 이동한 위치는 그 전투에서만 유지
 //  - 공격이 끝나는 시점은 모든 PC에서 같은 순서로 실행되므로 위치도 똑같이 바뀜
-//  - 권투형 구조체 두 마리의 행동 순서는 PunchConstructTurnOrder.cs 참고
+//  - 밀어내는 공격의 행동 순서는 MonsterTurnOrder.cs 참고
 // ============================================================================
 [HarmonyPatch(typeof(Hook), nameof(Hook.AfterAttack))]
 public static class MoveToLastOnHitPatch
@@ -25,13 +30,32 @@ public static class MoveToLastOnHitPatch
     {
         CeremonialBeast => monster.NextMove?.StateId == "STOMP_MOVE",        // 의식의 신수 - 발구르기
         PunchConstruct => monster.NextMove?.StateId == "STRONG_PUNCH_MOVE",  // 권투형 구조체 - 강한 펀치
+        TerrorEel => monster.NextMove?.StateId == "CRASH_MOVE",              // 공포 장어 - 충돌
         _ => false,
+    };
+
+    static bool IsMoveToRandomAttack(MonsterModel monster) => monster switch
+    {
+        WaterfallGiant => monster.NextMove?.StateId == "PRESSURE_GUN_MOVE",  // 폭포 거인 - 압축포
+        _ => false,
+    };
+
+    /// <summary>맞은 사람을 몇 칸 뒤로 밀지 (0 = 밀지 않음)</summary>
+    static int PushBackSteps(MonsterModel monster) => monster switch
+    {
+        HauntedShip when monster.NextMove?.StateId == "SWIPE_MOVE" => 2,     // 유령선 - 밀쳐내기
+        BruteRubyRaider when monster.NextMove?.StateId == "BEAT_MOVE" => 1,  // 난폭한 습격자 - 때리기
+        _ => 0,
     };
 
     static void Prefix(AttackCommand command)
     {
         var monster = command.Attacker?.Monster;
-        if (monster == null || !monster.IsPerformingMove || !IsMoveToLastAttack(monster)) return;
+        if (monster == null || !monster.IsPerformingMove) return;
+        bool toLast = IsMoveToLastAttack(monster);
+        bool toRandom = IsMoveToRandomAttack(monster);
+        int pushSteps = PushBackSteps(monster);
+        if (!toLast && !toRandom && pushSteps == 0) return;
 
         List<Player> hitPlayers = command.Results
             .SelectMany(hit => hit)
@@ -43,13 +67,23 @@ public static class MoveToLastOnHitPatch
             .ToList();
 
         bool moved = false;
-        foreach (var player in hitPlayers)
+        if (pushSteps > 0)
         {
-            moved |= PlayerPositions.MoveToLast(player);
+            moved = PlayerPositions.PushBack(hitPlayers, pushSteps);
+        }
+        else
+        {
+            foreach (var player in hitPlayers)
+            {
+                moved |= toLast
+                    ? PlayerPositions.MoveToLast(player)
+                    : PlayerPositions.MoveToRandomOther(player, MonsterPatterns.SeededRandom(monster, player.NetId));
+            }
         }
         if (!moved) return;
 
-        MainFile.Logger.Info($"[마지막 위치 이동] {monster.Id.Entry} {monster.NextMove?.StateId}: {string.Join(",", hitPlayers.Select(p => p.NetId))}");
+        string kind = pushSteps > 0 ? $"{pushSteps}칸 뒤로" : toLast ? "마지막" : "무작위";
+        MainFile.Logger.Info($"[{kind} 위치 이동] {monster.Id.Entry} {monster.NextMove?.StateId}: {string.Join(",", hitPlayers.Select(p => p.NetId))}");
         PositionSwapVisuals.Refresh();
     }
 }
