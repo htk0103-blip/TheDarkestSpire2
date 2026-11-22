@@ -101,6 +101,31 @@ public static class PlayerPositions
         return players.FirstOrDefault(p => Get(p) == position);
     }
 
+    /// <summary>
+    /// 살아 있는 플레이어를 맨 뒤 위치로 보내고, 그 뒤에 있던 사람들은 한 칸씩 앞으로 당김
+    /// (현재 전투에서만 유지, 시체 자리는 그대로). 실제로 움직였으면 true
+    /// </summary>
+    public static bool MoveToLast(Player player)
+    {
+        var combat = player.Creature?.CombatState;
+        if (combat == null || player.Creature is not { IsAlive: true }) return false;
+
+        var living = combat.Players
+            .Where(p => p.Creature != null && p.Creature.IsAlive)
+            .OrderBy(Get)
+            .ToList();
+        if (living.Count <= 1 || living[^1] == player) return false;
+
+        // 살아 있는 사람들이 쓰던 자리 번호는 그대로 두고, 그 자리에 서는 순서만 바꿈
+        var slots = living.Select(Get).ToList();
+        living.Remove(player);
+        living.Add(player);
+
+        var map = CombatOverrides.GetValue(combat, _ => new Dictionary<ulong, int>());
+        for (int i = 0; i < living.Count; i++) map[living[i].NetId] = slots[i];
+        return true;
+    }
+
     /// <summary>두 플레이어의 위치를 맞바꿈 (현재 전투에서만 유지)</summary>
     public static void Swap(Player a, Player b)
     {
