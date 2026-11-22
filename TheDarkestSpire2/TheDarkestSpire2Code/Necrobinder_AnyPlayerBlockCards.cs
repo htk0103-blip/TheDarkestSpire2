@@ -41,6 +41,7 @@ public static class Necrobinder_Defy_OnPlayPatch
 {
     static bool Prefix(Defy __instance, PlayerChoiceContext choiceContext, CardPlay cardPlay, ref Task __result)
     {
+        if (!MultiplayerMode.Active) return true; // 1인: 원본 효과
         __result = NewOnPlay(__instance, choiceContext, cardPlay);
         return false;
     }
@@ -68,6 +69,7 @@ public static class Necrobinder_Defy_VarsPatch
 {
     static void Postfix(ref IEnumerable<DynamicVar> __result)
     {
+        if (!MultiplayerMode.Active) return; // 1인: 원본 수치
         __result = new DynamicVar[]
         {
             new BlockVar(6m, ValueProp.Move),

@@ -36,7 +36,7 @@ public static class AnyPlayerBlockCards
             .Concat(Colorless_AnyPlayerBlockCards.Cards)
             .Concat(Fool_AnyPlayerBlockCards.Cards));
 
-    public static bool Is(CardModel? card) => card != null && Types.Contains(card.GetType());
+    public static bool Is(CardModel? card) => MultiplayerMode.Active && card != null && Types.Contains(card.GetType());
 
     /// 전투 중이고, 나 말고 살아 있는 플레이어가 있는지
     public static bool HasOtherLivingPlayer(CardModel card)

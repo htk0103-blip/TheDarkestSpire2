@@ -178,6 +178,7 @@ public static class AllyLeftEdgePatch
 
     static void Postfix(NCombatRoom __instance)
     {
+        if (!MultiplayerMode.Active) return; // 1인: 원본 크기
         var container = AllyContainer(__instance);
         if (container == null) return;
 

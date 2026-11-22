@@ -27,7 +27,7 @@ public static class PlayerPositionLabels
 
     static void Postfix(List<NCreature> creatureNodes)
     {
-        if (!Show) return;
+        if (!Show || !MultiplayerMode.Active) return;
         var players = creatureNodes.Where(c => c.Entity.IsPlayer && PlayerPositions.Get(c.Entity) > 0).ToList();
         if (players.Count == 0) return;
 

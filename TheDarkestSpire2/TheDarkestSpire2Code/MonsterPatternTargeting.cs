@@ -56,7 +56,7 @@ public static class MonsterPatterns
     public static MonsterPatternRule? RuleFor(MonsterModel monster, MoveState move)
     {
         int n = PlayerCount(monster.CombatState);
-        if (n <= 1) return null;
+        if (!MultiplayerMode.Active || n <= 1) return null;
         return MonsterPatternTable.Find(n, monster.Id.Entry, move.StateId);
     }
 

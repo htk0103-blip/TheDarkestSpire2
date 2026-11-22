@@ -42,6 +42,7 @@ public static class Silent_LegSweep_OnPlayPatch
 {
     static bool Prefix(LegSweep __instance, PlayerChoiceContext choiceContext, CardPlay cardPlay, ref Task __result)
     {
+        if (!MultiplayerMode.Active) return true; // 1인: 원본 효과
         __result = NewOnPlay(__instance, choiceContext, cardPlay);
         return false;
     }
@@ -66,6 +67,7 @@ public static class Silent_DodgeAndRoll_OnPlayPatch
 {
     static bool Prefix(DodgeAndRoll __instance, PlayerChoiceContext choiceContext, CardPlay cardPlay, ref Task __result)
     {
+        if (!MultiplayerMode.Active) return true; // 1인: 원본 효과
         __result = NewOnPlay(__instance, choiceContext, cardPlay);
         return false;
     }
@@ -84,6 +86,7 @@ public static class Silent_Blur_OnPlayPatch
 {
     static bool Prefix(Blur __instance, PlayerChoiceContext choiceContext, CardPlay cardPlay, ref Task __result)
     {
+        if (!MultiplayerMode.Active) return true; // 1인: 원본 효과
         __result = NewOnPlay(__instance, choiceContext, cardPlay);
         return false;
     }
@@ -102,7 +105,7 @@ public static class Silent_Untouchable_TargetTypePatch
 {
     static void Postfix(CardModel __instance, ref TargetType __result)
     {
-        if (__instance is Untouchable) __result = TargetType.AllAllies;
+        if (MultiplayerMode.Active && __instance is Untouchable) __result = TargetType.AllAllies;
     }
 }
 
@@ -112,6 +115,7 @@ public static class Silent_Untouchable_OnPlayPatch
 {
     static bool Prefix(Untouchable __instance, PlayerChoiceContext choiceContext, CardPlay cardPlay, ref Task __result)
     {
+        if (!MultiplayerMode.Active) return true; // 1인: 원본 효과
         __result = NewOnPlay(__instance, cardPlay);
         return false;
     }

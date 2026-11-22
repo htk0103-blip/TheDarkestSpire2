@@ -42,6 +42,7 @@ public static class Regent_Glitterstream_OnPlayPatch
 {
     static bool Prefix(Glitterstream __instance, PlayerChoiceContext choiceContext, CardPlay cardPlay, ref Task __result)
     {
+        if (!MultiplayerMode.Active) return true; // 1인: 원본 효과
         __result = NewOnPlay(__instance, choiceContext, cardPlay);
         return false;
     }
@@ -64,6 +65,7 @@ public static class Regent_Reflect_OnPlayPatch
 {
     static bool Prefix(Reflect __instance, PlayerChoiceContext choiceContext, CardPlay cardPlay, ref Task __result)
     {
+        if (!MultiplayerMode.Active) return true; // 1인: 원본 효과
         __result = NewOnPlay(__instance, choiceContext, cardPlay);
         return false;
     }

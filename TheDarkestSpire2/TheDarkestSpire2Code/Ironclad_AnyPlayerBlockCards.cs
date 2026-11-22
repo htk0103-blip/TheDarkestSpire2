@@ -37,6 +37,7 @@ public static class Ironclad_Taunt_OnPlayPatch
 {
     static bool Prefix(Taunt __instance, PlayerChoiceContext choiceContext, CardPlay cardPlay, ref Task __result)
     {
+        if (!MultiplayerMode.Active) return true; // 1인: 원본 효과
         __result = NewOnPlay(__instance, choiceContext, cardPlay);
         return false; // 원본 OnPlay는 실행하지 않음
     }

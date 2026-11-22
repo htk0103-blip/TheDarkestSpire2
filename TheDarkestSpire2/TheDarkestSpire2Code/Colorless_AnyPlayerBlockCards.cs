@@ -33,6 +33,7 @@ public static class Colorless_TheGambit_OnPlayPatch
 {
     static bool Prefix(TheGambit __instance, PlayerChoiceContext choiceContext, CardPlay cardPlay, ref Task __result)
     {
+        if (!MultiplayerMode.Active) return true; // 1인: 원본 효과
         __result = NewOnPlay(__instance, cardPlay);
         return false;
     }
@@ -59,14 +60,14 @@ public static class Colorless_TheGambit_CostPatch
 
     static void Postfix(CardModel __instance, ref int __result)
     {
-        if (__instance is TheGambit) __result = Cost;
+        if (MultiplayerMode.Active && __instance is TheGambit) __result = Cost;
     }
 }
 
 // 부양(Lift): 방어도 +4 (원본 11 → 15, 강화 +5는 그대로 → 20)
 //  카드의 기본 수치 목록(CanonicalVars)에서 방어도 값만 올림
 //  → 모든 카드는 이 목록으로 수치를 만들므로 손/보상/도감/강화 미리보기 모두 적용
-//  (모드는 게임의 카드 데이터 준비보다 먼저 적용되므로 캐시 문제 없음)
+//  (게임이 저장해 둔 값은 MultiplayerMode가 켜고 끌 때 비워서 다시 읽게 함)
 [HarmonyPatch(typeof(Lift), "CanonicalVars", MethodType.Getter)]
 public static class Colorless_Lift_BlockPatch
 {
@@ -74,6 +75,7 @@ public static class Colorless_Lift_BlockPatch
 
     static void Postfix(IEnumerable<DynamicVar> __result)
     {
+        if (!MultiplayerMode.Active) return; // 1인: 원본 수치
         foreach (var v in __result)
         {
             if (v is BlockVar block) block.BaseValue += BonusBlock;

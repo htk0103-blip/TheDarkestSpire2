@@ -49,6 +49,7 @@ public static class MonsterTurnOrderPatch
     public static List<Creature> OrderForTurn(IEnumerable<Creature> enemies)
     {
         var order = enemies.ToList();
+        if (!MultiplayerMode.Active) return order; // 1인: 원본 순서
 
         // 권투형 구조체: FAST_PUNCH_MOVE를 강한 펀치보다 먼저
         for (int i = 0; i < order.Count; i++)

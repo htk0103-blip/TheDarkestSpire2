@@ -119,7 +119,10 @@ public static class WuppyPlacement
 public static class WuppyLayoutPatch
 {
     [HarmonyPriority(Priority.Low)] // 위치 번호 라벨을 먼저 놓은 뒤 → 우피를 번호 위에
-    static void Postfix(List<NCreature> creatureNodes) => WuppyPlacement.PlaceAll(creatureNodes);
+    static void Postfix(List<NCreature> creatureNodes)
+    {
+        if (MultiplayerMode.Active) WuppyPlacement.PlaceAll(creatureNodes);
+    }
 }
 
 // 우피 소환 직후 (전투 시작 시 유물이 소환)
@@ -128,7 +131,7 @@ public static class WuppySummonPatch
 {
     static void Postfix(NCombatRoom __instance, Creature creature)
     {
-        if (!WuppyPlacement.IsWuppy(creature)) return;
+        if (!MultiplayerMode.Active || !WuppyPlacement.IsWuppy(creature)) return;
         var wuppy = __instance.GetCreatureNode(creature);
         var owner = __instance.GetCreatureNode(creature.PetOwner?.Creature);
         if (wuppy != null && owner != null) WuppyPlacement.Place(wuppy, owner);
@@ -149,7 +152,7 @@ public static class WuppyDeathPatch
 {
     static void Prefix(NCreature __instance, ref bool shouldRemove, out bool __state)
     {
-        __state = WuppyPlacement.IsWuppy(__instance.Entity) && !shouldRemove;
+        __state = MultiplayerMode.Active && WuppyPlacement.IsWuppy(__instance.Entity) && !shouldRemove;
         if (__state) shouldRemove = true;
     }
 

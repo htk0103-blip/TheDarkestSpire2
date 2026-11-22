@@ -147,6 +147,6 @@ public static class PlayerListOffsetPatch
 {
     static void Postfix(ref Vector2 __result)
     {
-        if (__result.X >= 0f) __result.X += PlayerListPositionPatch.NumberSpace;
+        if (MultiplayerMode.Active && __result.X >= 0f) __result.X += PlayerListPositionPatch.NumberSpace;
     }
 }

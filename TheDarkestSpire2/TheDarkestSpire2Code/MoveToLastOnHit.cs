@@ -52,7 +52,7 @@ public static class MoveToLastOnHitPatch
     static void Prefix(AttackCommand command)
     {
         var monster = command.Attacker?.Monster;
-        if (monster == null || !monster.IsPerformingMove) return;
+        if (!MultiplayerMode.Active || monster == null || !monster.IsPerformingMove) return;
         bool toLast = IsMoveToLastAttack(monster);
         bool toRandom = IsMoveToRandomAttack(monster);
         int shiftSteps = ShiftSteps(monster);
