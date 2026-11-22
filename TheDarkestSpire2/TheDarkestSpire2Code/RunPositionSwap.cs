@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using Godot;
+using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Multiplayer;
@@ -7,17 +8,22 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Multiplayer.Serialization;
+using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Multiplayer;
 using MegaCrit.Sts2.Core.Runs;
 
 namespace TheDarkestSpire2.TheDarkestSpire2Code;
 
 // ============================================================================
-//  전투 밖 자리 변경 (왼쪽 위 캐릭터 목록 아래 ▲▼ 버튼) — 요청 → 수락
-//  - ▲: 내 자리 번호 -1 (한 칸 위)의 플레이어에게 교환 요청
-//    ▼: 내 자리 번호 +1 (한 칸 아래)의 플레이어에게 교환 요청
-//  - 요청을 받은 플레이어: [n번 요청 수락] 버튼 → 누르면 교환
-//  - 요청한 플레이어: [요청 취소] 버튼
+//  전투 밖 자리 변경 (왼쪽 위 캐릭터 목록 아래 버튼) — 요청 → 수락
+//  버튼 상태 (위에서부터 우선)
+//   [n번 요청 수락] 다른 플레이어가 나에게 요청함 → 누르면 교환
+//   [요청 취소]     내가 보낸 요청이 대기 중 → 누르면 취소
+//   [취소]          대상 선택 중 → 누르면 선택 취소
+//   [위치 변경]     누르면 대상 선택 시작
+//  - 대상 선택: 목록에서 다른 플레이어 클릭 → 그 플레이어에게 요청 (몇 칸 떨어져 있어도 가능)
+//               내 항목 클릭 / [취소] / 마우스 오른쪽 클릭 → 선택 취소
+//  - 대상 선택 중이 아니면 목록 클릭은 원본 그대로 (플레이어 정보 화면)
 //  - 무료, 무제한. 바뀐 자리는 런 끝까지 기본 자리로 유지 (PlayerPositions.SwapDefault)
 //  - 전투 중에는 버튼이 숨겨짐 (전투 중 교환은 PositionSwapButton)
 //  - 요청/수락/취소 모두 게임 행동 대기열로 동기화 (전투 밖 행동 = NonCombat)
@@ -184,20 +190,37 @@ public struct NetRunPositionSwapAcceptAction : INetAction, IPacketSerializable
     public override string ToString() => $"NetRunPositionSwapAcceptAction requester: {requesterNetId}";
 }
 
-// ---------------------------------------------------------------- UI: ▲▼ 버튼
+// ---------------------------------------------------------------- 대상 선택 중 목록 클릭 → 교환 요청
+[HarmonyPatch(typeof(NMultiplayerPlayerState), "OnRelease")]
+public static class RunPositionSwapListClickPatch
+{
+    static bool Prefix(NMultiplayerPlayerState __instance)
+    {
+        // 카드/포션 대상 고르는 중이면 원본에 맡김
+        var targeting = NTargetManager.Instance;
+        if (targeting.IsInSelection || targeting.LastTargetingFinishedFrame == __instance.GetTree().GetFrame())
+            return true;
+        return !RunPositionSwapUi.TryHandleListClick(__instance); // 처리했으면 원본 정보 화면을 열지 않음
+    }
+}
+
+// ---------------------------------------------------------------- UI: 수락/취소 버튼
 //  목록(NMultiplayerPlayerStateContainer)의 자식으로 넣으면 원본 코드가 목록 항목으로
 //  착각할 수 있어서, 목록의 부모에 따로 붙이고 매 프레임 목록 바로 아래로 위치를 맞춤
 public static class RunPositionSwapUi
 {
     const string RootName = "TDS_RunPositionSwapUi";
-    static readonly Vector2 ArrowSize = new(44f, 34f);
+    static readonly Color ColorNormal = Colors.White;
+    static readonly Color ColorSelecting = new(1f, 0.85f, 0.3f);
     static readonly Color ColorAccept = new(0.5f, 1f, 0.5f);
     static readonly Color ColorWaiting = new(0.7f, 0.8f, 1f);
+
+    static bool _selecting; // 대상 선택 중 (버튼을 누른 뒤 목록 클릭을 기다리는 상태)
 
     class Ui
     {
         public Control Root = null!;
-        public Button Up = null!, Down = null!, Action = null!;
+        public Button Action = null!;
         public Player? Incoming;
         public bool Waiting;
     }
@@ -211,27 +234,15 @@ public static class RunPositionSwapUi
 
         var root = new VBoxContainer { Name = RootName, MouseFilter = Control.MouseFilterEnum.Ignore };
         root.AddThemeConstantOverride("separation", 4);
-        var row = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-        row.AddThemeConstantOverride("separation", 6);
-        var arrows = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-        arrows.AddThemeConstantOverride("separation", 4);
 
         var ui = new Ui
         {
             Root = root,
-            Up = MakeButton("▲", ArrowSize, 22),
-            Down = MakeButton("▼", ArrowSize, 22),
             Action = MakeButton("", new Vector2(96f, 72f), 18),
         };
-        ui.Up.Pressed += () => OnArrow(-1);
-        ui.Down.Pressed += () => OnArrow(+1);
         ui.Action.Pressed += () => OnAction(ui);
 
-        arrows.AddChild(ui.Up);
-        arrows.AddChild(ui.Down);
-        row.AddChild(arrows);
-        row.AddChild(ui.Action);
-        root.AddChild(row);
+        root.AddChild(ui.Action);
         parent.AddChild(root);
         Uis.AddOrUpdate(container, ui);
     }
@@ -263,7 +274,7 @@ public static class RunPositionSwapUi
 
         bool show = !inCombat && container.IsVisibleInTree() && container.Modulate.A > 0.5f;
         ui.Root.Visible = show;
-        if (!show) return;
+        if (!show) { _selecting = false; return; }
 
         // 위치: 목록 바로 아래, 번호 칸만큼 왼쪽 (목록 항목들의 실제 범위 기준)
         var states = container.GetChildren().OfType<NMultiplayerPlayerState>().ToList();
@@ -275,14 +286,13 @@ public static class RunPositionSwapUi
         var me = GetMe(container);
         if (me == null) { ui.Root.Visible = false; return; }
 
-        int myPos = PlayerPositions.Get(me);
-        int count = states.Count;
         ui.Incoming = RunPositionSwapRequests.GetIncoming(me);
         var outgoing = RunPositionSwapRequests.GetOutgoing(me);
         ui.Waiting = outgoing != null;
 
-        ui.Up.Disabled = ui.Waiting || myPos <= 1;
-        ui.Down.Disabled = ui.Waiting || myPos >= count;
+        // 요청이 오가면 대상 선택은 끝냄, 오른쪽 클릭도 선택 취소
+        if (ui.Incoming != null || outgoing != null || Input.IsMouseButtonPressed(MouseButton.Right))
+            _selecting = false;
 
         if (ui.Incoming != null)
         {
@@ -292,31 +302,36 @@ public static class RunPositionSwapUi
         {
             SetAction(ui, "요청\n취소", ColorWaiting);
         }
+        else if (_selecting)
+        {
+            SetAction(ui, "취소", ColorSelecting);
+        }
         else
         {
-            ui.Action.Visible = false;
+            SetAction(ui, "위치\n변경", ColorNormal);
         }
     }
 
     static void SetAction(Ui ui, string text, Color color)
     {
-        ui.Action.Visible = true;
         if (ui.Action.Text != text) ui.Action.Text = text;
         ui.Action.Modulate = color;
     }
 
-    static void OnArrow(int delta)
+    /// <summary>목록 클릭 처리. 대상 선택 중일 때만 동작하고, true면 원본 정보 화면을 열지 않음</summary>
+    public static bool TryHandleListClick(NMultiplayerPlayerState state)
     {
-        foreach (var (container, ui) in Uis)
-        {
-            if (!GodotObject.IsInstanceValid(container) || !ui.Root.Visible) continue;
-            var me = GetMe(container);
-            if (me == null) return;
-            var target = PlayerPositions.GetPlayerAt(me.RunState.Players, PlayerPositions.Get(me) + delta);
-            if (target == null || target == me) return;
+        if (!_selecting) return false;
+        _selecting = false;
+        if (CombatManager.Instance.IsInProgress) return false;
+
+        var target = state.Player;
+        if (LocalContext.IsMe(target)) return true; // 내 항목 클릭 = 선택 취소
+
+        var me = target.RunState.Players.FirstOrDefault(p => LocalContext.IsMe(p));
+        if (me != null && RunPositionSwapRequests.GetOutgoing(me) == null)
             RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue(new RunPositionSwapRequestAction(me, target.NetId));
-            return;
-        }
+        return true;
     }
 
     static void OnAction(Ui ui)
@@ -329,6 +344,7 @@ public static class RunPositionSwapUi
             var sync = RunManager.Instance.ActionQueueSynchronizer;
             if (ui.Incoming != null) sync.RequestEnqueue(new RunPositionSwapAcceptAction(me, ui.Incoming.NetId));
             else if (ui.Waiting) sync.RequestEnqueue(new RunPositionSwapCancelAction(me));
+            else _selecting = !_selecting; // [위치 변경] ↔ [취소]
             return;
         }
     }

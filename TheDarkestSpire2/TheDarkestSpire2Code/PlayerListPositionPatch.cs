@@ -13,7 +13,7 @@ namespace TheDarkestSpire2.TheDarkestSpire2Code;
 //  - 목록 순서 = 자리 번호 순서 (1번이 맨 위). 원본은 '내 캐릭터'가 항상 맨 위
 //  - 매 프레임 확인해서 위치 변경, 전투 종료(기본 자리로 복귀) 시 자동으로 다시 정렬
 //  - 번호가 들어갈 자리만큼 목록 전체를 오른쪽으로 NumberSpace 만큼 이동
-//  - 목록 아래 ▲▼ 자리 변경 버튼 (전투 밖, RunPositionSwap.cs)
+//  - 목록 아래 위치 변경 버튼 (전투 밖). 누른 뒤 목록의 캐릭터를 클릭하면 교환 요청 (RunPositionSwap.cs)
 //  - 내 캐릭터 항목의 체력바에 흰색 둥근 테두리 (BorderWidth 두께, CornerRadius 둥글기)
 // ============================================================================
 [HarmonyPatch(typeof(NMultiplayerPlayerStateContainer), nameof(NMultiplayerPlayerStateContainer.Initialize))]
@@ -40,7 +40,7 @@ public static class PlayerListPositionPatch
         if (runState.Players.Count <= 1) return; // 1인: 목록 없음
 
         var container = __instance;
-        RunPositionSwapUi.Create(container); // 목록 아래 ▲▼ 자리 변경 버튼 (전투 밖)
+        RunPositionSwapUi.Create(container); // 목록 아래 위치 변경 버튼 (전투 밖)
         var tree = container.GetTree();
         Action onFrame = () => Refresh(container);
         tree.ProcessFrame += onFrame;
