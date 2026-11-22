@@ -13,8 +13,8 @@ namespace TheDarkestSpire2.TheDarkestSpire2Code;
 //  - 무작위 위치로 이동: 아래 IsMoveToRandomAttack에 한 줄씩 추가
 //    (지금과 다른 위치로 가고, 나머지는 순서를 유지한 채 밀리거나 당겨짐)
 //    무작위 값은 모든 PC에서 같음 (MonsterPatterns.SeededRandom)
-//  - 몇 칸 뒤로 밀기: 아래 PushBackSteps에 칸 수와 함께 한 줄씩 추가
-//    (맨 뒤를 넘으면 맨 뒤까지만, 그 자리의 사람들은 앞으로 당겨짐)
+//  - 몇 칸 밀기/당기기: 아래 ShiftSteps에 칸 수와 함께 한 줄씩 추가 (양수 = 뒤로, 음수 = 앞으로)
+//    (맨 끝을 넘으면 맨 끝까지만, 그 자리의 사람들은 반대쪽으로 한 칸씩 움직임)
 //  - 방어도로 피해를 전부 막아도 '맞은 것'으로 봄
 //  - 골골이·우피가 대신 맞아도 원래 대상이었던 플레이어가 이동
 //  - 맞고 죽은 플레이어는 이동하지 않음
@@ -40,11 +40,12 @@ public static class MoveToLastOnHitPatch
         _ => false,
     };
 
-    /// <summary>맞은 사람을 몇 칸 뒤로 밀지 (0 = 밀지 않음)</summary>
-    static int PushBackSteps(MonsterModel monster) => monster switch
+    /// <summary>맞은 사람을 몇 칸 옮길지 (양수 = 뒤로, 음수 = 앞으로, 0 = 옮기지 않음)</summary>
+    static int ShiftSteps(MonsterModel monster) => monster switch
     {
         HauntedShip when monster.NextMove?.StateId == "SWIPE_MOVE" => 2,     // 유령선 - 밀쳐내기
         BruteRubyRaider when monster.NextMove?.StateId == "BEAT_MOVE" => 1,  // 난폭한 습격자 - 때리기
+        DampCultist when monster.NextMove?.StateId == "DARK_STRIKE_MOVE" => -2, // 흠뻑 젖은 광신자 - 어둠의 타격
         _ => 0,
     };
 
@@ -54,8 +55,8 @@ public static class MoveToLastOnHitPatch
         if (monster == null || !monster.IsPerformingMove) return;
         bool toLast = IsMoveToLastAttack(monster);
         bool toRandom = IsMoveToRandomAttack(monster);
-        int pushSteps = PushBackSteps(monster);
-        if (!toLast && !toRandom && pushSteps == 0) return;
+        int shiftSteps = ShiftSteps(monster);
+        if (!toLast && !toRandom && shiftSteps == 0) return;
 
         List<Player> hitPlayers = command.Results
             .SelectMany(hit => hit)
@@ -67,9 +68,13 @@ public static class MoveToLastOnHitPatch
             .ToList();
 
         bool moved = false;
-        if (pushSteps > 0)
+        if (shiftSteps > 0)
         {
-            moved = PlayerPositions.PushBack(hitPlayers, pushSteps);
+            moved = PlayerPositions.PushBack(hitPlayers, shiftSteps);
+        }
+        else if (shiftSteps < 0)
+        {
+            moved = PlayerPositions.PullForward(hitPlayers, -shiftSteps);
         }
         else
         {
@@ -82,7 +87,9 @@ public static class MoveToLastOnHitPatch
         }
         if (!moved) return;
 
-        string kind = pushSteps > 0 ? $"{pushSteps}칸 뒤로" : toLast ? "마지막" : "무작위";
+        string kind = shiftSteps > 0 ? $"{shiftSteps}칸 뒤로"
+            : shiftSteps < 0 ? $"{-shiftSteps}칸 앞으로"
+            : toLast ? "마지막" : "무작위";
         MainFile.Logger.Info($"[{kind} 위치 이동] {monster.Id.Entry} {monster.NextMove?.StateId}: {string.Join(",", hitPlayers.Select(p => p.NetId))}");
         PositionSwapVisuals.Refresh();
     }

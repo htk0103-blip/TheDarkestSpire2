@@ -140,6 +140,27 @@ public static class PlayerPositions
         return moved;
     }
 
+    /// <summary>
+    /// 살아 있는 플레이어들을 steps칸 앞으로 당기고, 그 자리의 사람들은 뒤로 밀림
+    /// 맨 앞을 넘으면 맨 앞까지만. 함께 당겨지는 사람들끼리의 앞뒤 순서는 유지
+    /// (현재 전투에서만 유지, 시체 자리는 그대로). 실제로 움직였으면 true
+    /// </summary>
+    public static bool PullForward(IEnumerable<Player> players, int steps)
+    {
+        bool moved = false;
+        int limit = 0; // 이번 사람이 갈 수 있는 가장 앞 순번 (이미 당겨진 사람을 넘지 않게)
+        foreach (var player in players.OrderBy(Get).ToList()) // 앞쪽 사람부터
+        {
+            moved |= MoveWithinLiving(player, (current, _) =>
+            {
+                int target = Math.Max(current - steps, limit);
+                limit = target + 1;
+                return target;
+            });
+        }
+        return moved;
+    }
+
     /// <summary>chooseIndex(현재 순번, 살아 있는 수) = 새 순번 (0부터). 실제로 움직였으면 true</summary>
     static bool MoveWithinLiving(Player player, Func<int, int, int> chooseIndex)
     {
