@@ -11,9 +11,9 @@ using MegaCrit.Sts2.Core.Saves;
 namespace TheDarkestSpire2.TheDarkestSpire2Code;
 
 // ============================================================================
-//  이 모드는 '플레이어가 2명 이상인 런'에서만 작동
+//  이 모드는 '플레이어가 4명인 런'에서만 작동 (필요 인원: 아래 MinPlayers)
 //  - 새 런/이어하기로 런 정보가 만들어지는 순간 플레이어 수로 켜고 끔
-//  - 런이 끝나면 꺼짐 → 메인 메뉴·도감·1인 런은 원래 게임 그대로
+//  - 런이 끝나면 꺼짐 → 메인 메뉴·도감·1~3인 런은 원래 게임 그대로
 //  - 모든 PC가 같은 플레이어 수를 보므로 멀티플레이에서 어긋나지 않음
 //  - 새 패치를 만들면 맨 앞에서 MultiplayerMode.Active를 확인할 것
 //
@@ -25,6 +25,9 @@ namespace TheDarkestSpire2.TheDarkestSpire2Code;
 // ============================================================================
 public static class MultiplayerMode
 {
+    /// 모드가 켜지는 최소 플레이어 수 (4 = 4인 런에서만)
+    public const int MinPlayers = 4;
+
     public static bool Active { get; private set; }
 
     static readonly AccessTools.FieldRef<CardModel, DynamicVarSet?> CachedVars =
@@ -41,14 +44,14 @@ public static class MultiplayerMode
         ResetCard(ModelDb.Card<TheGambit>());
         ResetCard(ModelDb.Card<Lift>());
         ResetCard(ModelDb.Card<Defy>());
-        MainFile.Logger.Info($"[멀티 전용] 모드 {(active ? "켜짐" : "꺼짐")}");
+        MainFile.Logger.Info($"[4인 전용] 모드 {(active ? "켜짐" : "꺼짐")}");
     }
 
     /// <summary>지금 진행 중인 런의 플레이어 수에 맞춤 (런이 없으면 꺼짐)</summary>
     public static void SyncToCurrentRun()
     {
         var run = CurrentRun(RunManager.Instance);
-        Set(run != null && run.Players.Count >= 2);
+        Set(run != null && run.Players.Count >= MultiplayerMode.MinPlayers);
     }
 
     public static bool HasCurrentRun => CurrentRun(RunManager.Instance) != null;
@@ -64,14 +67,14 @@ public static class MultiplayerMode
 [HarmonyPatch(typeof(RunState), nameof(RunState.CreateForNewRun))]
 public static class MultiplayerMode_NewRunPatch
 {
-    static void Prefix(IReadOnlyList<Player> players) => MultiplayerMode.Set(players.Count >= 2);
+    static void Prefix(IReadOnlyList<Player> players) => MultiplayerMode.Set(players.Count >= MultiplayerMode.MinPlayers);
 }
 
 // 이어하기: 저장된 카드를 만들기 전에 켜고 끔
 [HarmonyPatch(typeof(RunState), nameof(RunState.FromSerializable))]
 public static class MultiplayerMode_LoadRunPatch
 {
-    static void Prefix(SerializableRun save) => MultiplayerMode.Set(save.Players.Count >= 2);
+    static void Prefix(SerializableRun save) => MultiplayerMode.Set(save.Players.Count >= MultiplayerMode.MinPlayers);
 }
 
 // 멀티 로비에서 저장 파일을 미리 읽는 경우: 아직 런이 시작된 게 아니므로 원래 상태로 되돌림

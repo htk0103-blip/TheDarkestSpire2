@@ -42,7 +42,7 @@ public static class Silent_LegSweep_OnPlayPatch
 {
     static bool Prefix(LegSweep __instance, PlayerChoiceContext choiceContext, CardPlay cardPlay, ref Task __result)
     {
-        if (!MultiplayerMode.Active) return true; // 1인: 원본 효과
+        if (!MultiplayerMode.Active) return true; // 모드 꺼짐(1~3인): 원본 효과
         __result = NewOnPlay(__instance, choiceContext, cardPlay);
         return false;
     }
@@ -67,7 +67,7 @@ public static class Silent_DodgeAndRoll_OnPlayPatch
 {
     static bool Prefix(DodgeAndRoll __instance, PlayerChoiceContext choiceContext, CardPlay cardPlay, ref Task __result)
     {
-        if (!MultiplayerMode.Active) return true; // 1인: 원본 효과
+        if (!MultiplayerMode.Active) return true; // 모드 꺼짐(1~3인): 원본 효과
         __result = NewOnPlay(__instance, choiceContext, cardPlay);
         return false;
     }
@@ -86,7 +86,7 @@ public static class Silent_Blur_OnPlayPatch
 {
     static bool Prefix(Blur __instance, PlayerChoiceContext choiceContext, CardPlay cardPlay, ref Task __result)
     {
-        if (!MultiplayerMode.Active) return true; // 1인: 원본 효과
+        if (!MultiplayerMode.Active) return true; // 모드 꺼짐(1~3인): 원본 효과
         __result = NewOnPlay(__instance, choiceContext, cardPlay);
         return false;
     }
@@ -115,7 +115,7 @@ public static class Silent_Untouchable_OnPlayPatch
 {
     static bool Prefix(Untouchable __instance, PlayerChoiceContext choiceContext, CardPlay cardPlay, ref Task __result)
     {
-        if (!MultiplayerMode.Active) return true; // 1인: 원본 효과
+        if (!MultiplayerMode.Active) return true; // 모드 꺼짐(1~3인): 원본 효과
         __result = NewOnPlay(__instance, cardPlay);
         return false;
     }

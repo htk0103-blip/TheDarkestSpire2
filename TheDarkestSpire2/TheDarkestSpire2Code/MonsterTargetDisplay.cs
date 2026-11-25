@@ -35,7 +35,7 @@ public static class MonsterTargetDisplay
 
     static void Postfix(NCombatRoom __instance)
     {
-        if (!MultiplayerMode.Active) return; // 1인: 화살표·위치 번호 갱신 없음
+        if (!MultiplayerMode.Active) return; // 모드 꺼짐(1~3인): 화살표·위치 번호 갱신 없음
         var room = __instance;
         var tree = room.GetTree();
         _lastLayoutKey = ""; // 새 전투: 처음 한 번은 꼭 배치

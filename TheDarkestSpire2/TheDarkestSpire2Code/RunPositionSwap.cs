@@ -196,6 +196,7 @@ public static class RunPositionSwapListClickPatch
 {
     static bool Prefix(NMultiplayerPlayerState __instance)
     {
+        if (!MultiplayerMode.Active) return true; // 모드 꺼짐(1~3인): 원본 정보 화면
         // 카드/포션 대상 고르는 중이면 원본에 맡김
         var targeting = NTargetManager.Instance;
         if (targeting.IsInSelection || targeting.LastTargetingFinishedFrame == __instance.GetTree().GetFrame())

@@ -33,7 +33,7 @@ public static class Colorless_TheGambit_OnPlayPatch
 {
     static bool Prefix(TheGambit __instance, PlayerChoiceContext choiceContext, CardPlay cardPlay, ref Task __result)
     {
-        if (!MultiplayerMode.Active) return true; // 1인: 원본 효과
+        if (!MultiplayerMode.Active) return true; // 모드 꺼짐(1~3인): 원본 효과
         __result = NewOnPlay(__instance, cardPlay);
         return false;
     }
@@ -75,7 +75,7 @@ public static class Colorless_Lift_BlockPatch
 
     static void Postfix(IEnumerable<DynamicVar> __result)
     {
-        if (!MultiplayerMode.Active) return; // 1인: 원본 수치
+        if (!MultiplayerMode.Active) return; // 모드 꺼짐(1~3인): 원본 수치
         foreach (var v in __result)
         {
             if (v is BlockVar block) block.BaseValue += BonusBlock;

@@ -48,7 +48,7 @@ public static class PositionSwapButton
 
     static void Postfix(NCombatUi __instance)
     {
-        if (!MultiplayerMode.Active) return; // 1인: 위치 변경 버튼 없음
+        if (!MultiplayerMode.Active) return; // 모드 꺼짐(1~3인): 위치 변경 버튼 없음
         if (__instance.GetNodeOrNull(ButtonName) != null) return;
         _ui = __instance;
         _selecting = false;

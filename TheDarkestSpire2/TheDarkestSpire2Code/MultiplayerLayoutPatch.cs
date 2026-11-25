@@ -53,7 +53,7 @@ public static class MultiplayerLayoutPatch
             .Select(node => new Entry { Player = node })
             .OrderBy(e => PlayerPositions.Get(e.Player.Entity))
             .ToList();
-        if (entries.Count <= 1) return true; // 1인: 원본 배치 사용
+        if (!MultiplayerMode.Active || entries.Count <= 1) return true; // 모드 꺼짐(1~3인): 원본 배치 사용
 
         foreach (var node in creatureNodes)
         {
@@ -178,7 +178,7 @@ public static class AllyLeftEdgePatch
 
     static void Postfix(NCombatRoom __instance)
     {
-        if (!MultiplayerMode.Active) return; // 1인: 원본 크기
+        if (!MultiplayerMode.Active) return; // 모드 꺼짐(1~3인): 원본 크기
         var container = AllyContainer(__instance);
         if (container == null) return;
 
@@ -242,7 +242,7 @@ public static class OstyPlacement
         AccessTools.Method(typeof(NCreature), "UpdateBounds", new[] { typeof(Node) });
 
     // 1인 플레이(원본 배치)에서는 적용하지 않음
-    public static bool Active => NCombatRoom.Instance?.CreatureNodes.Count(n => n.Entity.IsPlayer) > 1;
+    public static bool Active => MultiplayerMode.Active && NCombatRoom.Instance?.CreatureNodes.Count(n => n.Entity.IsPlayer) > 1;
 }
 
 // 원본의 골골이 위치 계산을 '오른쪽 아래 고정'으로 교체 (체력 변화로 크기가 바뀔 때 사용됨)

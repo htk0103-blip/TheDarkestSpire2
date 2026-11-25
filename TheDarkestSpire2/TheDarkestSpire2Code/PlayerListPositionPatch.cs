@@ -37,7 +37,7 @@ public static class PlayerListPositionPatch
 
     static void Postfix(NMultiplayerPlayerStateContainer __instance, RunState runState)
     {
-        if (runState.Players.Count <= 1) return; // 1인: 목록 없음
+        if (!MultiplayerMode.Active || runState.Players.Count <= 1) return; // 모드 꺼짐(1~3인): 원본 목록
 
         var container = __instance;
         RunPositionSwapUi.Create(container); // 목록 아래 위치 변경 버튼 (전투 밖)
