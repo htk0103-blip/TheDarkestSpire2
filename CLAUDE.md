@@ -13,7 +13,7 @@
 | 솔루션 | `C:\Users\htk03\RiderProjects\TheDarkestSpire2\TheDarkestSpire2.sln` |
 | 모드 코드 (.cs) | `TheDarkestSpire2\TheDarkestSpire2Code\` |
 | 현지화 (카드 설명) | `TheDarkestSpire2\TheDarkestSpire2\localization\{kor,eng}\cards.json` |
-| 모드 메타 | `TheDarkestSpire2\TheDarkestSpire2.json` (id `TheDarkestSpire2`, BaseLib ≥ 3.4.7) |
+| 모드 메타 | `TheDarkestSpire2\TheDarkestSpire2.json` (id `TheDarkestSpire2`, BaseLib ≥ 3.4.9) |
 | 게임 | `C:\Program Files (x86)\Steam\steamapps\common\Slay the Spire 2` (현재 **v0.113.1**) |
 | 게임 코드 dll | `<게임>\data_sts2_windows_x86_64\sts2.dll` |
 | 설치된 모드 (빌드 결과) | `<게임>\mods\TheDarkestSpire2\` (dll, pck, **MonsterPatterns.xlsx**) |
