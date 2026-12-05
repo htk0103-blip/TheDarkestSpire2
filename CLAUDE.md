@@ -118,6 +118,13 @@
 - `RocketBomb.cs`: 로켓(카이저 게 오른쪽 집게)에게 전투 시작 시 커스텀 버프 **폭탄**(`RocketBombPower`, BaseLib `CustomPowerModel`, 아이콘은 TheBombPower 것, 이름·설명은 코드 안에 있음 → Build만으로 반영).
   ROCKET_CLAW_MOVE 후 막히지 않은 피해만큼 살아 있는 위치 2·3·4번에게 피해. **원래 맞은 사람은 제외**,
   피해 주는 쪽을 null로 둬서 **포위됨(뒤 공격 50%) 등 증가 효과 미적용**, 방어도로는 막힘. 골골이가 살아 있으면 막히지 않은 폭발 피해를 대신 받음(`RocketBombPower_OstyPatch`).
+- 지식의 악마(KnowledgeDemon):
+  - `KnowledgeDemonPattern.cs`: CURSE_OF_KNOWLEDGE_MOVE는 **1턴에만**. 이후 때리기 → 압도적인 지식 → 숙고 반복.
+  - `KnowledgeDemonRelics.cs`: 지식의 저주 선택지를 **유물 11종 중 플레이어마다 무작위 3장**으로 교체 (원래 분해 등은 안 나옴).
+    유물 = `KnowledgeRelic`(BaseLib `CustomRelicModel`, 희귀도 Event → 무작위로 안 나옴), 선택지 카드 = `KnowledgeChoiceCard<유물>`.
+    이미 가진 유물·조건 안 맞는 유물(새로운 계약 = 불타는 피/어두운 피 필요)은 제외. 이름·설명은 코드 안 (Build만으로 반영).
+    **그림은 임시**: 유물은 `IconSource`(원본 유물 그림), 카드는 분해 카드 그림(`PortraitPath`) → 사용자가 나중에 지정 예정.
+    '전투 시작 시' 효과는 얻는 즉시 그 전투에도 발동. 완만한 죽음은 1회용(도마뱀 꼬리처럼 `WasUsed` 저장).
 
 ## DualRoleAdventure (다른 사람 모드, 로컬 멀티용)
 - v0.113.1에 맞게 Claude가 고쳐 둠 (빌드 결과는 `<게임>\mods\DualRoleAdventure\`). 게임이 업데이트되면 이 모드도 다시 깨질 수 있음.
