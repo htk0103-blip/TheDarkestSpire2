@@ -1,0 +1,26 @@
+{
+    // VS Code 작업 (Ctrl+Shift+B = 기본 빌드, 나머지는 Ctrl+Shift+P → "Tasks: Run Task")
+    // Rider의 Build / Publish 버튼과 같은 일을 함
+    "version": "2.0.0",
+    "tasks": [
+        {
+            // 코드(.cs)만 바꿨을 때: dll을 빌드해서 게임 mods 폴더로 복사
+            "label": "모드 빌드 (Build)",
+            "type": "process",
+            "command": "dotnet",
+            "args": ["build", "${workspaceFolder}/TheDarkestSpire2/TheDarkestSpire2.csproj"],
+            "group": { "kind": "build", "isDefault": true },
+            "problemMatcher": "$msCompile"
+        },
+        {
+            // 카드 설명(cards.json) 등 리소스를 바꿨을 때: dll + .pck까지 만들어 mods 폴더로 복사
+            // (MegaDot 경로는 TheDarkestSpire2/Directory.Build.props 의 GodotPath)
+            "label": "모드 배포 (Publish, 설명 문구 포함)",
+            "type": "process",
+            "command": "dotnet",
+            "args": ["publish", "${workspaceFolder}/TheDarkestSpire2/TheDarkestSpire2.csproj", "-c", "ExportRelease"],
+            "group": "build",
+            "problemMatcher": "$msCompile"
+        }
+    ]
+}

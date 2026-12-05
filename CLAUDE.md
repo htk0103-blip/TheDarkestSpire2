@@ -3,7 +3,7 @@
 슬레이 더 스파이어 2(StS2)를 **4인 협동 멀티플레이 전용**으로 바꾸는 모드.
 **모드는 플레이어 4명인 런에서만 켜짐** (`MultiplayerMode.cs`의 `MinPlayers = 4`). 1~3인 런·메인 메뉴·도감은 원래 게임 그대로.
 새 패치를 만들면 맨 앞에서 `MultiplayerMode.Active`를 확인할 것.
-템플릿: Alchyr ModTemplate-StS2 (BaseLib 의존). 사용자는 Rider로 빌드하고, 코드는 Claude가 작성한다.
+템플릿: Alchyr ModTemplate-StS2 (BaseLib 의존). 사용자는 Rider 또는 VS Code로 빌드하고, 코드는 Claude가 작성한다.
 사용자와의 대화·코드 주석은 **한국어**, 쉬운 말로 (사용자는 코드를 전문적으로 읽는 사람이 아님).
 
 ## 경로
@@ -27,6 +27,9 @@
 
 - **코드(.cs)만 바꿨으면 Build** → dll이 `mods\TheDarkestSpire2\`로 복사됨.
 - **현지화(cards.json)를 바꿨으면 Publish** 필요 (설명 문구는 .pck에 들어감). Build만 하면 반영 안 됨.
+- 명령줄(VS Code·Claude Code에서 직접): 빌드 `dotnet build TheDarkestSpire2\TheDarkestSpire2.csproj`,
+  배포(설명 문구 포함) `dotnet publish TheDarkestSpire2\TheDarkestSpire2.csproj -c ExportRelease`. 둘 다 결과를 mods 폴더로 복사함.
+  VS Code에서는 `.vscode\tasks.json`에 같은 작업이 있음 (Ctrl+Shift+B = 빌드).
 - `MonsterPatterns.xlsx`는 모드가 실행 중에 직접 읽음 → **저장만 하면 다음 몬스터 의도부터 반영** (빌드 불필요).
 - 게임 시작 시 로그에 `패치 적용 완료: 성공 N, 실패 M`이 찍힘. 실패가 있으면 `패치 실패: <클래스> — <이유>` 줄 확인.
 - 멀티 테스트는 DualRoleAdventure(로컬 멀티) 모드로 한 PC에서 4인 (1~3인은 모드가 꺼져 원본 확인용).
@@ -109,6 +112,12 @@
   - 한계: 부하가 대신 공격하는 몬스터는 부하 ID로 줄을 따로 넣어야 함. 효과가 나중에 주는 피해(조이기 등)·반격 피해(가시)는 배수 미적용.
 - `MonsterTargetDisplay.cs`: 몬스터 의도 아이콘 → 대상 머리 위 번호로 가는 **빨간 아치 화살표**(속 빈 삼각형 화살촉), 두 번 맞으면 `×2`.
   0.1초마다 확인하고 바뀐 것만 다시 계산 (성능 고려 — 매 프레임 계산하지 말 것). 우피·위치 번호 배치도 여기서 갱신.
+
+### 몬스터 기술 개별 변경 (코드)
+- `MyteToxicCount.cs`: 진듸기(Myte) TOXIC_MOVE 유독성 2장 → **3장** (의도 숫자도).
+- `RocketBomb.cs`: 로켓(카이저 게 오른쪽 집게)에게 전투 시작 시 커스텀 버프 **폭탄**(`RocketBombPower`, BaseLib `CustomPowerModel`, 아이콘은 TheBombPower 것, 이름·설명은 코드 안에 있음 → Build만으로 반영).
+  ROCKET_CLAW_MOVE 후 막히지 않은 피해만큼 살아 있는 위치 2·3·4번에게 피해. **원래 맞은 사람은 제외**,
+  피해 주는 쪽을 null로 둬서 **포위됨(뒤 공격 50%) 등 증가 효과 미적용**, 방어도로는 막힘.
 
 ## DualRoleAdventure (다른 사람 모드, 로컬 멀티용)
 - v0.113.1에 맞게 Claude가 고쳐 둠 (빌드 결과는 `<게임>\mods\DualRoleAdventure\`). 게임이 업데이트되면 이 모드도 다시 깨질 수 있음.
