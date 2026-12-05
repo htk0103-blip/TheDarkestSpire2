@@ -20,6 +20,8 @@ using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Models.RelicPools;
 using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.Rooms;
+using MegaCrit.Sts2.Core.Runs;
+using MegaCrit.Sts2.Core.Models.Events;
 using MegaCrit.Sts2.Core.Saves.Runs;
 using MegaCrit.Sts2.Core.ValueProps;
 
@@ -484,6 +486,14 @@ public sealed class NewContract : KnowledgeRelic
         RelicModel? old = Owner.GetRelic<BlackBlood>() ?? (RelicModel?)Owner.GetRelic<BurningBlood>();
         if (old != null) await RelicCmd.Remove(old);
         await LoseMaxHpPercent(50m);
+        NoVakuu.RemoveFromLaterActs(Owner.RunState);
+    }
+
+    // 다음 막에 들어갈 때도 한 번 더 확인 (막의 방 구성이 그때 정해지는 경우 대비)
+    public override Task BeforeActEntered()
+    {
+        NoVakuu.RemoveFromAct(Owner.RunState, Owner.RunState.CurrentActIndex);
+        return Task.CompletedTask;
     }
 
     protected override async Task OnCombatStart(CombatRoom room)
@@ -491,5 +501,56 @@ public sealed class NewContract : KnowledgeRelic
         Flash();
         await ApplyToMe<StrengthPower>(10m);
         await ApplyToMe<DexterityPower>(10m);
+    }
+}
+
+// ============================================================================
+//  새로운 계약을 가진 플레이어가 한 명이라도 있으면 이후 막에서 바쿠(Vakuu)가 나오지 않음
+//  - 각 막의 고대의 존재는 런 시작 때 미리 정해져 있음 → 바쿠로 정해진 막이 있으면 다른 고대의 존재로 바꿈
+//  - 대신 나올 후보: 그 막에서 원래 나올 수 있던 고대의 존재 중 바쿠·다른 막에 이미 정해진 것 제외
+//  - 무작위는 게임 난수 (모든 PC에서 같은 순서로 실행되므로 같은 결과). 바뀐 결과는 저장 파일에 남음
+// ============================================================================
+public static class NoVakuu
+{
+    static readonly AccessTools.FieldRef<ActModel, RoomSet> Rooms = AccessTools.FieldRefAccess<ActModel, RoomSet>("_rooms");
+    static readonly AccessTools.FieldRef<RoomSet, AncientEventModel?> AncientOf = AccessTools.FieldRefAccess<RoomSet, AncientEventModel?>("_ancient");
+    static readonly AccessTools.FieldRef<ActModel, List<AncientEventModel>?> SharedAncients =
+        AccessTools.FieldRefAccess<ActModel, List<AncientEventModel>?>("_sharedAncientSubset");
+
+    /// <summary>지금 막 다음의 모든 막에서 바쿠를 뺌</summary>
+    public static void RemoveFromLaterActs(IRunState runState)
+    {
+        for (int i = runState.CurrentActIndex + 1; i < runState.Acts.Count; i++)
+        {
+            RemoveFromAct(runState, i);
+        }
+    }
+
+    public static void RemoveFromAct(IRunState runState, int actIndex)
+    {
+        if (actIndex < 0 || actIndex >= runState.Acts.Count) return;
+        var act = runState.Acts[actIndex];
+        var rooms = Rooms(act);
+        if (rooms == null || AncientOf(rooms) is not Vakuu) return;
+
+        var usedElsewhere = runState.Acts
+            .Where(a => a != act)
+            .Select(a => Rooms(a) is { } r ? AncientOf(r)?.Id : null)
+            .Where(id => id != null)
+            .ToHashSet();
+        var candidates = act.GetUnlockedAncients(runState.UnlockState)
+            .Concat(SharedAncients(act) ?? new List<AncientEventModel>())
+            .Where(a => a is not Vakuu && !usedElsewhere.Contains(a.Id))
+            .DistinctBy(a => a.Id)
+            .ToList();
+        if (candidates.Count == 0)
+        {
+            MainFile.Logger.Error($"[바쿠 제외] {actIndex + 1}막에 대신 나올 고대의 존재가 없음 → 바쿠 유지");
+            return;
+        }
+
+        var replacement = runState.Rng.Niche.NextItem(candidates)!;
+        AncientOf(rooms) = replacement;
+        MainFile.Logger.Info($"[바쿠 제외] {actIndex + 1}막 고대의 존재: VAKUU → {replacement.Id.Entry}");
     }
 }
