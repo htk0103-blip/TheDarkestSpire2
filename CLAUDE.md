@@ -122,7 +122,7 @@
   - `KnowledgeDemonPattern.cs`: CURSE_OF_KNOWLEDGE_MOVE는 **1턴에만**. 이후 때리기 → 압도적인 지식 → 숙고 반복.
   - `KnowledgeDemonRelics.cs`: 지식의 저주 선택지를 **유물 11종 중 플레이어마다 무작위 3장**으로 교체 (원래 분해 등은 안 나옴).
     유물 = `KnowledgeRelic`(BaseLib `CustomRelicModel`, 희귀도 Event → 무작위로 안 나옴), 선택지 카드 = `KnowledgeChoiceCard<유물>`.
-    이미 가진 유물·조건 안 맞는 유물(새로운 계약 = 불타는 피/어두운 피 필요)은 제외. 이름·설명은 코드 안 (Build만으로 반영).
+    이미 가진 유물·조건 안 맞는 유물은 제외. **새로운 계약은 아이언클래드에게만 2번째 자리 고정**(불타는 피/어두운 피 필요, 무작위 후보에서는 빠짐). 이름·설명은 코드 안 (Build만으로 반영).
     **그림은 임시**: 유물은 `IconSource`(원본 유물 그림), 카드는 분해 카드 그림(`PortraitPath`) → 사용자가 나중에 지정 예정.
     '전투 시작 시' 효과는 얻는 즉시 그 전투에도 발동. 완만한 죽음은 1회용(도마뱀 꼬리처럼 `WasUsed` 저장).
 

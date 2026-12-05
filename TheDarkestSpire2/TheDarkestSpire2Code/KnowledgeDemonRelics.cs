@@ -12,6 +12,7 @@ using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.CardPools;
+using MegaCrit.Sts2.Core.Models.Characters;
 using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Monsters;
 using MegaCrit.Sts2.Core.Models.Potions;
@@ -58,24 +59,37 @@ public static class KnowledgeChoices
         ModelDb.Card<NewContractChoice>(),           // 11 새로운 계약
     };
 
-    /// <summary>이 플레이어에게 보여 줄 선택지 (최대 3장, 모든 PC에서 같은 결과)</summary>
+    /// <summary>
+    /// 이 플레이어에게 보여 줄 선택지 (최대 3장, 모든 PC에서 같은 결과)
+    /// - 새로운 계약: 무작위 후보에서 빠지고, 아이언클래드에게는 항상 2번째 자리에 고정
+    ///   (불타는 피/어두운 피가 없거나 이미 가졌으면 고정하지 않고 무작위 3장)
+    /// </summary>
     public static List<CardModel> PickFor(MonsterModel demon, Player player)
     {
+        var newContract = ModelDb.Card<NewContractChoice>();
+        bool fixNewContract = player.Character is Ironclad && CanOffer(newContract, player);
+
         var pool = All
-            .Where(choice => player.GetRelicById(choice.Relic.Id) == null && choice.Relic.CanOffer(player))
+            .Where(choice => choice is not NewContractChoice && CanOffer(choice, player))
             .Select(choice => (CardModel)choice)
             .ToList();
 
         // 앞에서부터 하나씩 무작위로 골라 자리 바꾸기 (섞기)
-        int count = Math.Min(OfferCount, pool.Count);
-        for (int i = 0; i < count; i++)
+        int randomCount = Math.Min(fixNewContract ? OfferCount - 1 : OfferCount, pool.Count);
+        for (int i = 0; i < randomCount; i++)
         {
             ulong random = MonsterPatterns.SeededRandom(demon, player.NetId * 16UL + (ulong)i);
             int j = i + (int)(random % (ulong)(pool.Count - i));
             (pool[i], pool[j]) = (pool[j], pool[i]);
         }
-        return pool.Take(count).ToList();
+
+        var picked = pool.Take(randomCount).ToList();
+        if (fixNewContract) picked.Insert(Math.Min(1, picked.Count), newContract); // 2번째 자리
+        return picked;
     }
+
+    static bool CanOffer(IKnowledgeChoiceCard choice, Player player) =>
+        player.GetRelicById(choice.Relic.Id) == null && choice.Relic.CanOffer(player);
 }
 
 // 지식의 저주: 원래 선택지 대신 위 목록에서 뽑은 카드를 보여 줌
@@ -453,7 +467,7 @@ public sealed class DemonHeartbeat : KnowledgeRelic
 }
 
 // 11. 새로운 계약: 불타는 피 또는 어두운 피를 대체합니다. 최대 체력이 50% 감소합니다. 전투 시작시 힘을 10, 민첩을 10 얻습니다.
-//     (불타는 피나 어두운 피를 가진 플레이어에게만 선택지로 나옴)
+//     (아이언클래드에게만, 2번째 선택지로 고정. 불타는 피나 어두운 피가 있어야 함 → KnowledgeChoices.PickFor)
 public sealed class NewContract : KnowledgeRelic
 {
     public override string KoTitle => "새로운 계약";
