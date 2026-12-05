@@ -23,6 +23,7 @@ namespace TheDarkestSpire2.TheDarkestSpire2Code;
 //    2, 3, 4번 위치(살아 있는 캐릭터 기준 번호)의 캐릭터에게 피해를 줌
 //    · 집게에 원래 맞은 캐릭터는 폭발에서 빠짐 (골골이 등이 대신 맞아도 원래 대상은 빠짐)
 //    · 이 폭발 피해는 힘·취약·포위됨(뒤에서 맞으면 50% 증가) 등의 영향을 받지 않고, 방어도로는 막을 수 있음
+//    · 골골이가 살아 있으면 방어도에 막히지 않은 폭발 피해를 골골이가 대신 받음 (공격 피해처럼)
 //    · 막히지 않은 피해가 0이면 폭발하지 않음
 //  - 모드 꺼짐(1~3인)은 버프를 붙이지 않음 → 원본 그대로
 // ============================================================================
@@ -30,6 +31,9 @@ public sealed class RocketBombPower : CustomPowerModel
 {
     public const string ClawMove = "ROCKET_CLAW_MOVE";
     static readonly int[] HitPositions = { 2, 3, 4 };
+
+    /// <summary>로켓 폭발 피해를 주는 중이면 true</summary>
+    public static bool Exploding { get; private set; }
 
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Single; // 숫자 없이 아이콘만
@@ -84,7 +88,15 @@ public sealed class RocketBombPower : CustomPowerModel
         }
         await Cmd.CustomScaledWait(0.2f, 0.4f);
         // 피해 주는 쪽을 비워 둠(null) → 포위됨처럼 '누가 때렸는지' 보고 피해를 늘리는 효과가 붙지 않음
-        await CreatureCmd.Damage(choiceContext, targets, unblocked, ValueProp.Unpowered, null);
+        Exploding = true; // 폭발 중에는 골골이가 대신 맞아 줌 (아래 RocketBombPower_OstyPatch)
+        try
+        {
+            await CreatureCmd.Damage(choiceContext, targets, unblocked, ValueProp.Unpowered, null);
+        }
+        finally
+        {
+            Exploding = false;
+        }
     }
 }
 
@@ -104,5 +116,19 @@ public static class RocketBombPower_AddPatch
         var creature = rocket.Creature;
         if (creature == null || !creature.IsAlive) return;
         await PowerCmd.Apply<RocketBombPower>(new ThrowingPlayerChoiceContext(), creature, 1m, creature, null);
+    }
+}
+
+// 골골이(살신성인)는 원래 '공격 피해'만 대신 받음 → 로켓 폭발 피해도 대신 받게 함
+// (원래 규칙과 같이: 골골이가 살아 있고, 맞는 사람이 골골이 주인일 때, 방어도에 막히지 않은 피해만)
+[HarmonyPatch(typeof(DieForYouPower), nameof(DieForYouPower.ModifyUnblockedDamageTarget))]
+public static class RocketBombPower_OstyPatch
+{
+    static void Postfix(DieForYouPower __instance, Creature target, ref Creature __result)
+    {
+        if (!MultiplayerMode.Active || !RocketBombPower.Exploding) return;
+        var osty = __instance.Owner;
+        if (osty == null || osty.IsDead || target != osty.PetOwner?.Creature) return;
+        __result = osty;
     }
 }

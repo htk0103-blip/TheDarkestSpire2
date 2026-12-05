@@ -117,7 +117,7 @@
 - `MyteToxicCount.cs`: 진듸기(Myte) TOXIC_MOVE 유독성 2장 → **3장** (의도 숫자도).
 - `RocketBomb.cs`: 로켓(카이저 게 오른쪽 집게)에게 전투 시작 시 커스텀 버프 **폭탄**(`RocketBombPower`, BaseLib `CustomPowerModel`, 아이콘은 TheBombPower 것, 이름·설명은 코드 안에 있음 → Build만으로 반영).
   ROCKET_CLAW_MOVE 후 막히지 않은 피해만큼 살아 있는 위치 2·3·4번에게 피해. **원래 맞은 사람은 제외**,
-  피해 주는 쪽을 null로 둬서 **포위됨(뒤 공격 50%) 등 증가 효과 미적용**, 방어도로는 막힘.
+  피해 주는 쪽을 null로 둬서 **포위됨(뒤 공격 50%) 등 증가 효과 미적용**, 방어도로는 막힘. 골골이가 살아 있으면 막히지 않은 폭발 피해를 대신 받음(`RocketBombPower_OstyPatch`).
 
 ## DualRoleAdventure (다른 사람 모드, 로컬 멀티용)
 - v0.113.1에 맞게 Claude가 고쳐 둠 (빌드 결과는 `<게임>\mods\DualRoleAdventure\`). 게임이 업데이트되면 이 모드도 다시 깨질 수 있음.
