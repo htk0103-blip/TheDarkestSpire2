@@ -91,7 +91,7 @@ public sealed class RocketBombPower : CustomPowerModel
         Exploding = true; // 폭발 중에는 골골이가 대신 맞아 줌 (아래 RocketBombPower_OstyPatch)
         try
         {
-            await CreatureCmd.Damage(choiceContext, targets, unblocked, ValueProp.Unpowered, null);
+            await CreatureCmd.Damage(choiceContext, targets, unblocked, ValueProp.Unpowered, null, null, null);
         }
         finally
         {

@@ -235,7 +235,7 @@ public abstract class KnowledgeRelic : CustomRelicModel
 
     /// <summary>체력 잃기 (방어도 무시)</summary>
     protected Task LoseHp(PlayerChoiceContext choiceContext, decimal amount) =>
-        CreatureCmd.Damage(choiceContext, Me, amount, ValueProp.Unblockable | ValueProp.Unpowered, (Creature?)null);
+        CreatureCmd.Damage(choiceContext, Me, amount, ValueProp.Unblockable | ValueProp.Unpowered, null, null, null);
 }
 
 // 1. 강력한 몸: 전투 시작시 힘을 3 얻고 민첩을 2 잃습니다.
