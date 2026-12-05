@@ -72,5 +72,6 @@
   "DEFEND_FOOL.description": "Give a player {Block:diff()} [gold]Block[/gold].",
   "HARMONIC_SHIELD.description": "Give a player {CalculationExtra:diff()} [gold]Block[/gold] for each [gold]Melody[/gold] you have.{InCombat:\n(Give {CalculatedBlock:diff()} [gold]Block[/gold])|}",
   "JEST.description": "Give a player {Block:diff()} [gold]Block[/gold].\nAdd {Cards:diff()} [gold]Sadness[/gold] into your [gold]Hand[/gold].",
-  "WHISTLING_ARROWS.description": "Give a player {Block:diff()} [gold]Block[/gold].\nWhenever you [gold]Shoot[/gold] an [gold]Arrow[/gold], return this to your [gold]Hand[/gold] from the [gold]Discard Pile[/gold]."
+  "WHISTLING_ARROWS.description": "Give a player {Block:diff()} [gold]Block[/gold].\nWhenever you [gold]Shoot[/gold] an [gold]Arrow[/gold], return this to your [gold]Hand[/gold] from the [gold]Discard Pile[/gold].",
+  "FRANTIC_ESCAPE.description": "Increase [gold]Sandpit[/gold] by 1.\nIncrease the cost of this card by 1."
 }

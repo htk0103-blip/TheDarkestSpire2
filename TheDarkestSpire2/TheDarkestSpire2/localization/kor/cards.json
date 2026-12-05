@@ -72,5 +72,6 @@
   "DEFEND_FOOL.description": "플레이어 1명에게 [gold]방어도[/gold]를 {Block:diff()} 줍니다.",
   "HARMONIC_SHIELD.description": "내가 보유한 [gold]선율[/gold]마다\n플레이어 1명에게 [gold]방어도[/gold]를\n{CalculationExtra:diff()} 줍니다.{InCombat:\n([gold]방어도[/gold]를 {CalculatedBlock:diff()} 줍니다)|}",
   "JEST.description": "플레이어 1명에게 [gold]방어도[/gold]를 {Block:diff()} 줍니다.\n[gold]슬픔[/gold]을 {Cards:diff()}장\n[gold]손[/gold]으로 가져옵니다.",
-  "WHISTLING_ARROWS.description": "플레이어 1명에게 [gold]방어도[/gold]를 {Block:diff()} 줍니다.\n[gold]화살[/gold]을 [gold]발사[/gold]할 때마다,\n[gold]버린 카드 더미[/gold]에서\n이 카드를 다시 [gold]손[/gold]으로\n가져옵니다."
+  "WHISTLING_ARROWS.description": "플레이어 1명에게 [gold]방어도[/gold]를 {Block:diff()} 줍니다.\n[gold]화살[/gold]을 [gold]발사[/gold]할 때마다,\n[gold]버린 카드 더미[/gold]에서\n이 카드를 다시 [gold]손[/gold]으로\n가져옵니다.",
+  "FRANTIC_ESCAPE.description": "[gold]모래 구덩이[/gold]가\n1 증가합니다.\n이 카드의 비용이\n1 증가합니다."
 }
