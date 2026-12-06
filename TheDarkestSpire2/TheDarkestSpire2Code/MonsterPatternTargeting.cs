@@ -37,6 +37,7 @@ public static class MonsterPatterns
     public sealed class TargetLock
     {
         public MoveState Move = null!;
+        public MonsterModel Monster = null!; // 이 기술을 쓰는 몬스터
         public int LogCount; // 기술 기록 개수: 의도를 새로 뽑을 때마다 늘어남 (같은 기술이 연속이어도 구분)
         public MonsterPatternRule? Rule; // null = 표에 없는 기술 (원래대로)
         public List<int> Positions = new(); // 공격할 위치 번호 (의도가 정해질 때 고정)
@@ -95,7 +96,7 @@ public static class MonsterPatterns
 
     static TargetLock Lock(MonsterModel monster, MoveState move, ICombatState combat, int logCount)
     {
-        var lk = new TargetLock { Move = move, LogCount = logCount };
+        var lk = new TargetLock { Move = move, Monster = monster, LogCount = logCount };
         MonsterPatternRule? rule;
         try { rule = RuleFor(monster, move); }
         catch (Exception e) { MainFile.Logger.Error($"[패턴] 규칙 찾기 실패: {e.Message}"); return lk; }
@@ -119,7 +120,10 @@ public static class MonsterPatterns
     /// 지금 공격할 대상 = 정해 둔 위치에 '지금' 서 있는 캐릭터.
     /// 빈 위치는 무작위 캐릭터 (같은 상황이면 항상 같은 캐릭터 → 화살표와 실제 공격이 일치)
     /// </summary>
-    public static List<Creature> CurrentTargets(TargetLock lk, ICombatState combat)
+    public static List<Creature> CurrentTargets(TargetLock lk, ICombatState combat) =>
+        QueenChainsPriority.Apply(lk, combat, TargetsByPosition(lk, combat));
+
+    static List<Creature> TargetsByPosition(TargetLock lk, ICombatState combat)
     {
         var living = LivingInOrder(combat);
         var result = new List<Creature>();

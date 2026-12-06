@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Reflection.Emit;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Commands;
@@ -81,6 +82,7 @@ public static class QueenChains_OneTurnPatch
     {
         if (!MultiplayerMode.Active) return;
         if (!participants.Contains(__instance.Owner)) return;
+        QueenChainsPriority.RecordRemoved(__instance.Owner);
         __result = RemoveAfter(__result, __instance);
     }
 
@@ -128,5 +130,63 @@ public static class QueenChains_MinionStrengthIntentPatch
             SetIntents(puppet, puppet.Intents.Append(new BuffIntent()).ToList());
         else
             MainFile.Logger.Error("[여왕] 꼭두각시 줄 기술을 찾지 못함 → 의도 아이콘 원본");
+    }
+}
+
+// ============================================================================
+//  하수인(횃불머리 아말감)은 속박의 사슬에 걸린 캐릭터를 공격
+//  - 사슬 걸린 캐릭터가 있으면 표(MonsterPatterns.xlsx)의 공격 위치 대신 그 캐릭터들만 공격 (피해 배수는 표대로)
+//  - 아무도 안 걸려 있으면 표대로
+//  - '사슬 걸린 캐릭터' 기준:
+//      플레이어 턴 = 지금 사슬이 있는 캐릭터 (화살표가 이들을 가리킴)
+//      몬스터 턴   = 방금 끝난 플레이어 턴에 사슬이 있던 캐릭터
+//                    (사슬은 플레이어 턴 끝에 사라지고, 여왕이 먼저 움직여 새로 걸어도
+//                     화살표로 보여 준 대상이 그대로 맞도록)
+//  - 표에 없는 기술(원래 게임대로)은 적용 안 됨
+// ============================================================================
+public static class QueenChainsPriority
+{
+    sealed class Removed
+    {
+        public int Round;
+        public List<Creature> Creatures = new();
+    }
+
+    static readonly ConditionalWeakTable<object, Removed> LastRemoved = new();
+
+    // 플레이어 턴 끝에 사슬이 사라질 때 누가 걸려 있었는지 기록
+    public static void RecordRemoved(Creature owner)
+    {
+        var combat = owner.CombatState;
+        if (combat == null) return;
+        var rec = LastRemoved.GetValue(combat, _ => new Removed());
+        if (rec.Round != combat.RoundNumber)
+        {
+            rec.Round = combat.RoundNumber;
+            rec.Creatures.Clear();
+        }
+        if (!rec.Creatures.Contains(owner)) rec.Creatures.Add(owner);
+    }
+
+    static List<Creature> Chained(ICombatState combat, List<Creature> living)
+    {
+        if (combat.CurrentSide != CombatSide.Player
+            && LastRemoved.TryGetValue(combat, out var rec) && rec.Round == combat.RoundNumber)
+        {
+            return living.Where(rec.Creatures.Contains).ToList();
+        }
+        return living.Where(c => c.HasPower<ChainsOfBindingPower>()).ToList();
+    }
+
+    public static List<Creature> Apply(MonsterPatterns.TargetLock lk, ICombatState combat, List<Creature> targets)
+    {
+        if (!MultiplayerMode.Active || lk.Monster is not TorchHeadAmalgam || targets.Count == 0) return targets;
+
+        var living = MonsterPatterns.LivingInOrder(combat);
+        var chained = Chained(combat, living);
+        if (chained.Count == 0) return targets;
+
+        // 사슬 걸린 캐릭터만 공격 (표의 공격 위치 대신)
+        return chained;
     }
 }
