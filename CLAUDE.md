@@ -120,7 +120,7 @@
 - `QueenChains.cs`: 여왕(Queen) 속박의 사슬 3 → **5** (꼭두각시 줄·높은 승천 첫 기술), 플레이어 턴이 끝나면 **사라짐**(1턴만). 꼭두각시 줄 사용 시 하수인(여왕 외 같은 편)에게 **힘 2** (의도에 버프 아이콘 추가). 설명은 `localization/{kor,eng}/powers.json`.
 - `QueenPattern.cs`: 여왕 1턴 YOU_ARE_MINE → 꼭두각시 줄 반복(높은 승천 첫 기술 안 씀), 하수인(TorchHeadAmalgam) BEAM → TACKLE_2 → TACKLE_3 반복. 하수인이 죽으면 여왕은 원래대로 격노 → 목을 베어라 → 처형 순환(다음 기술이 꼭두각시 줄이면 즉시 격노로).
   - 하수인은 **속박의 사슬 걸린 캐릭터만 공격** (`QueenChainsPriority`, `QueenChains.cs`): 걸린 사람이 있으면 표의 공격 위치 대신 그 사람들, 없으면 표대로. 몬스터 턴에는 '방금 끝난 플레이어 턴에 사슬이 있던 캐릭터' 기준(화살표와 일치). `MonsterPatterns.CurrentTargets`에서 호출.
-- `MoveToLastOnHit.cs` 밀치기/당기기 목록(`ShiftSteps`): 유령선 SWIPE +2, 난폭한 습격자 BEAT +1, 흠뻑 젖은 광신자 DARK_STRIKE -2, 열정적인 조각가 SAVAGE +3, 잘라봇 HAMMER_UPPERCUT +3, 개구리 기사 TONGUE_LASH -3, 기계 기사 HEAVY_CLEAVE +2, 영겁의 모래시계 EBB +3 (양수 = 뒤로 밀치기, 음수 = 앞으로 당기기).
+- `MoveToLastOnHit.cs` 밀치기/당기기 목록(`ShiftSteps`): 유령선 SWIPE +2, 난폭한 습격자 BEAT +1, 흠뻑 젖은 광신자 DARK_STRIKE -2, 열정적인 조각가 SAVAGE +3, 잘라봇 HAMMER_UPPERCUT +3, 개구리 기사 TONGUE_LASH -3, 기계 기사 HEAVY_CLEAVE +2, 영겁의 모래시계 EBB +3, 상?인(FakeMerchantMonster) SWIPE +2 (양수 = 뒤로 밀치기, 음수 = 앞으로 당기기).
 - `RocketBomb.cs`: 로켓(카이저 게 오른쪽 집게)에게 전투 시작 시 커스텀 버프 **폭탄**(`RocketBombPower`, BaseLib `CustomPowerModel`, 아이콘은 TheBombPower 것, 이름·설명은 코드 안에 있음 → Build만으로 반영).
   ROCKET_CLAW_MOVE 후 막히지 않은 피해만큼 살아 있는 위치 2·3·4번에게 피해. **원래 맞은 사람은 제외**,
   피해 주는 쪽을 null로 둬서 **포위됨(뒤 공격 50%) 등 증가 효과 미적용**, 방어도로는 막힘. 골골이가 살아 있으면 막히지 않은 폭발 피해를 대신 받음(`RocketBombPower_OstyPatch`).

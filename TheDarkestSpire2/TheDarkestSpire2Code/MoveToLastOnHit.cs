@@ -51,6 +51,7 @@ public static class MoveToLastOnHitPatch
         FrogKnight when monster.NextMove?.StateId == "TONGUE_LASH" => -3,    // 개구리 기사 - 혓바닥 채찍 (기술 ID에 _MOVE 없음)
         MechaKnight when monster.NextMove?.StateId == "HEAVY_CLEAVE_MOVE" => 2, // 기계 기사 - 묵직한 절단
         Aeonglass when monster.NextMove?.StateId == "EBB_MOVE" => 3,         // 영겁의 모래시계 - 감쇠
+        FakeMerchantMonster when monster.NextMove?.StateId == "SWIPE_MOVE" => 2, // 상?인 - 밀쳐내기
         _ => 0,
     };
 
