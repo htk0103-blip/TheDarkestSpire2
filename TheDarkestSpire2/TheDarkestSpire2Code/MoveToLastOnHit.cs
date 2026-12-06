@@ -46,6 +46,10 @@ public static class MoveToLastOnHitPatch
         HauntedShip when monster.NextMove?.StateId == "SWIPE_MOVE" => 2,     // 유령선 - 밀쳐내기
         BruteRubyRaider when monster.NextMove?.StateId == "BEAT_MOVE" => 1,  // 난폭한 습격자 - 때리기
         DampCultist when monster.NextMove?.StateId == "DARK_STRIKE_MOVE" => -2, // 흠뻑 젖은 광신자 - 어둠의 타격
+        DevotedSculptor when monster.NextMove?.StateId == "SAVAGE_MOVE" => 3, // 열정적인 조각가 - 흉포한 공격
+        Axebot when monster.NextMove?.StateId == "HAMMER_UPPERCUT_MOVE" => 3, // 잘라봇 - 망치 올려치기
+        FrogKnight when monster.NextMove?.StateId == "TONGUE_LASH" => -3,    // 개구리 기사 - 혓바닥 채찍 (기술 ID에 _MOVE 없음)
+        MechaKnight when monster.NextMove?.StateId == "HEAVY_CLEAVE_MOVE" => 2, // 기계 기사 - 묵직한 절단
         _ => 0,
     };
 
