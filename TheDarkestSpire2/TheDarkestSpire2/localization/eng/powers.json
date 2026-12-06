@@ -1,0 +1,4 @@
+{
+  "CHAINS_OF_BINDING_POWER.description": "The first [blue]5[/blue] cards drawn this turn are Afflicted with [gold]Bound[/gold]. Removed at the end of your turn.",
+  "CHAINS_OF_BINDING_POWER.smartDescription": "The first [blue]{Amount}[/blue] cards drawn this turn are Afflicted with [gold]Bound[/gold]. Removed at the end of your turn."
+}

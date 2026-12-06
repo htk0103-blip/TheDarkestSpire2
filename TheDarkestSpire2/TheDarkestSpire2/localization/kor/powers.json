@@ -1,0 +1,4 @@
+{
+  "CHAINS_OF_BINDING_POWER.description": "이번 턴에 처음으로 뽑는 카드 [blue]5[/blue]장에 [gold]구속[/gold]의 고난이 부여됩니다. 턴이 끝나면 사라집니다.",
+  "CHAINS_OF_BINDING_POWER.smartDescription": "이번 턴에 처음으로 뽑는 카드 [blue]{Amount}[/blue]장에 [gold]구속[/gold]의 고난이 부여됩니다. 턴이 끝나면 사라집니다."
+}
