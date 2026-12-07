@@ -329,40 +329,8 @@ public static class MonsterTargetDisplay
         }
     }
 
-    // 선 하나: 진한 부분 두께 core + 양쪽으로 SoftEdge 만큼 흐려지는 가장자리
-    static Line2D NewLine(float core, bool closed = false) => new()
-    {
-        Width = core + SoftEdge * 2f,
-        Texture = SoftEdgeTexture(core),
-        TextureMode = Line2D.LineTextureMode.Stretch,
-        Closed = closed,
-        JointMode = Line2D.LineJointMode.Round,
-        BeginCapMode = Line2D.LineCapMode.Round,
-        EndCapMode = Line2D.LineCapMode.Round,
-    };
-
-    // 선 폭 방향(세로)으로 투명 → 불투명 → 투명인 그림. 선 색(DefaultColor)이 곱해져서 칠해짐
-    static readonly Dictionary<float, Texture2D> SoftTextures = new();
-    static Texture2D SoftEdgeTexture(float core)
-    {
-        if (SoftTextures.TryGetValue(core, out var cached) && GodotObject.IsInstanceValid(cached)) return cached;
-        float total = core + SoftEdge * 2f;
-        float edge = SoftEdge / total; // 흐려지는 부분이 차지하는 비율
-        var gradient = new Gradient();
-        gradient.Offsets = new[] { 0f, edge, 1f - edge, 1f };
-        gradient.Colors = new[] { new Color(1, 1, 1, 0), Colors.White, Colors.White, new Color(1, 1, 1, 0) };
-        var tex = new GradientTexture2D
-        {
-            Gradient = gradient,
-            Width = 4,
-            Height = 64,
-            Fill = GradientTexture2D.FillEnum.Linear,
-            FillFrom = new Vector2(0, 0),
-            FillTo = new Vector2(0, 1),
-        };
-        SoftTextures[core] = tex;
-        return tex;
-    }
+    // 선 하나: 진한 부분 두께 core + 양쪽으로 SoftEdge 만큼 흐려지는 가장자리 (색은 그릴 때 칠함)
+    static Line2D NewLine(float core, bool closed = false) => SoftLine.Create(core, SoftEdge, Colors.White, closed);
 
     static void SetArrowVisible(Node2D arrows, int index, bool visible)
     {

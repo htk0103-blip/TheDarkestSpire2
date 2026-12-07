@@ -27,6 +27,7 @@ public static class PlayerListPositionPatch
     const float MarkerWidth = 16f;    // 삼각형 가로 길이 (뾰족한 끝 → 오른쪽 변)
     const float MarkerHeight = 22f;   // 삼각형 세로 길이 (오른쪽 변)
     const float MarkerOutline = 2f;   // 테두리 두께
+    const float MarkerSoftEdge = 1f;  // 테두리 바깥쪽이 흐려지는 폭 (클수록 부드럽고 흐림)
     static readonly Color MarkerColor = Color.FromHtml("#ffc61a");        // 노란색
     static readonly Color MarkerOutlineColor = Color.FromHtml("#7a4a00");  // 어두운 갈색 테두리
 
@@ -127,15 +128,10 @@ public static class PlayerListPositionPatch
             };
             marker = new Node2D { Name = MarkerName };
             marker.AddChild(new Polygon2D { Polygon = tri, Color = MarkerColor, Antialiased = true });
-            marker.AddChild(new Line2D
-            {
-                Points = tri,
-                Closed = true,
-                Width = MarkerOutline,
-                DefaultColor = MarkerOutlineColor,
-                Antialiased = true,
-                JointMode = Line2D.LineJointMode.Round,
-            });
+            // 테두리: 가장자리가 부드러운 선 (계단 현상 줄이기, SoftLine.cs)
+            var outline = SoftLine.Create(MarkerOutline, MarkerSoftEdge, MarkerOutlineColor, closed: true);
+            outline.Points = tri;
+            marker.AddChild(outline);
             state.AddChild(marker);
         }
 
