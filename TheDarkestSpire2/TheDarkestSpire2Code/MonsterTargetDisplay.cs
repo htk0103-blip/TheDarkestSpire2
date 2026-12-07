@@ -21,6 +21,7 @@ namespace TheDarkestSpire2.TheDarkestSpire2Code;
 public static class MonsterTargetDisplay
 {
     const string ArrowsName = "TDS_TargetArrows";
+    const string LayerName = "TDS_TargetArrowLayer";
     static readonly Color ArrowColor = new(0.95f, 0.12f, 0.12f, 0.9f);
     const float LineWidth = 3f;
     const int CurveSegments = 28;     // 곡선을 몇 조각으로 그릴지 (많을수록 매끄러움)
@@ -75,13 +76,19 @@ public static class MonsterTargetDisplay
             WuppyPlacement.PlaceAll(nodes);
         }
 
+        // 화살표 그릇: 전투 화면(NCombatRoom)의 맨 마지막 자식 → 전투 화면 안에서는 가장 위,
+        // 지도·덱 보기·설정 같은 화면(전투 화면 밖, 더 나중에 그려짐)보다는 아래
+        var layer = ArrowLayer(room);
+        var used = new HashSet<Node>();
+
         int monsterIndex = 0;
         foreach (var node in nodes)
         {
             var monster = node.Entity?.Monster;
             if (monster == null) continue;
 
-            var arrows = node.GetNodeOrNull<Node2D>(ArrowsName);
+            string arrowsName = ArrowsName + "_" + node.GetInstanceId();
+            var arrows = layer.GetNodeOrNull<Node2D>(arrowsName);
             var lk = node.Entity!.IsAlive ? MonsterPatterns.GetLock(monster) : null;
             var combat = monster.CombatState;
             if (lk == null || combat == null)
@@ -92,12 +99,11 @@ public static class MonsterTargetDisplay
 
             if (arrows == null)
             {
-                // 화면 좌표 그대로 그리는 그릇 (부모의 위치/크기 영향 없음)
-                arrows = new Node2D { Name = ArrowsName, TopLevel = true, ZIndex = 100, ZAsRelative = false };
-                node.AddChild(arrows);
+                arrows = new Node2D { Name = arrowsName };
+                layer.AddChild(arrows);
             }
+            used.Add(arrows);
             arrows.Visible = true;
-            arrows.GlobalTransform = Transform2D.Identity;
 
             var targets = MonsterPatterns.CurrentTargets(lk, combat)
                 .GroupBy(c => c)
@@ -118,6 +124,29 @@ public static class MonsterTargetDisplay
             for (; i < arrows.GetChildCount() / 3; i++) SetArrowVisible(arrows, i, false);
             monsterIndex++;
         }
+
+        // 사라진 몬스터(또는 화살표 없는 몬스터)의 화살표 정리
+        foreach (var child in layer.GetChildren())
+        {
+            if (used.Contains(child)) continue;
+            if (child is CanvasItem item) item.Visible = false;
+            if (!nodes.Any(n => child.Name == ArrowsName + "_" + n.GetInstanceId())) child.QueueFree();
+        }
+    }
+
+    // 화면 좌표 그대로 그리는 그릇 (부모의 위치/크기 영향 없음), 그리기 순서는 일부러 올리지 않음(ZIndex 0)
+    static Node2D ArrowLayer(NCombatRoom room)
+    {
+        var layer = room.GetNodeOrNull<Node2D>(LayerName);
+        if (layer == null)
+        {
+            layer = new Node2D { Name = LayerName, TopLevel = true, ZIndex = 0, ZAsRelative = false };
+            room.AddChild(layer);
+        }
+        // 나중에 전투 화면에 다른 것이 추가돼도 화살표가 맨 위에 오도록
+        if (layer.GetIndex() != room.GetChildCount() - 1) room.MoveChild(layer, -1);
+        layer.GlobalTransform = Transform2D.Identity;
+        return layer;
     }
 
     /// <summary>

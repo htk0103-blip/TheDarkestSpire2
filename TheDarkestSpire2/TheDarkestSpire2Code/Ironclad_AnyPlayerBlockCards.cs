@@ -1,4 +1,5 @@
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -22,7 +23,7 @@ public static class Ironclad_AnyPlayerBlockCards
         typeof(DefendIronclad), // 수비
         typeof(EvilEye),        // 악마의 눈
         typeof(ExpectAFight),   // 싸움 준비
-        typeof(FlameBarrier),   // 화염 장벽
+        typeof(FlameBarrier),   // 화염 장벽 (개별 수정 아래)
         typeof(Impervious),     // 무적
         typeof(SecondWind),     // 기사회생
         typeof(ShrugItOff),     // 흘려보내기
@@ -52,5 +53,27 @@ public static class Ironclad_Taunt_OnPlayPatch
         {
             await PowerCmd.Apply<VulnerablePower>(choiceContext, enemies, card.DynamicVars.Vulnerable.BaseValue, owner, card);
         }
+    }
+}
+
+// 화염 장벽: 고른 플레이어가 방어도와 화염 장벽(반격) 버프를 모두 받음
+[HarmonyPatch(typeof(FlameBarrier), "OnPlay")]
+public static class Ironclad_FlameBarrier_OnPlayPatch
+{
+    static bool Prefix(FlameBarrier __instance, PlayerChoiceContext choiceContext, CardPlay cardPlay, ref Task __result)
+    {
+        if (!MultiplayerMode.Active) return true; // 모드 꺼짐(1~3인): 원본 효과
+        __result = NewOnPlay(__instance, choiceContext, cardPlay);
+        return false;
+    }
+
+    static async Task NewOnPlay(FlameBarrier card, PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    {
+        var owner = card.Owner.Creature;
+        var target = AnyPlayerBlockCards.BlockTarget(card, cardPlay);
+        var vfx = MegaCrit.Sts2.Core.Nodes.Vfx.NFireBurningVfx.Create(target, 0.75f, goingRight: false);
+        MegaCrit.Sts2.Core.Nodes.Rooms.NCombatRoom.Instance?.CombatVfxContainer.AddChildSafely(vfx);
+        await CreatureCmd.GainBlock(target, card.DynamicVars.Block, cardPlay);
+        await PowerCmd.Apply<FlameBarrierPower>(choiceContext, target, card.DynamicVars["DamageBack"].BaseValue, owner, card);
     }
 }
