@@ -14,17 +14,21 @@ namespace TheDarkestSpire2.TheDarkestSpire2Code;
 //  - 매 프레임 확인해서 위치 변경, 전투 종료(기본 자리로 복귀) 시 자동으로 다시 정렬
 //  - 번호가 들어갈 자리만큼 목록 전체를 오른쪽으로 NumberSpace 만큼 이동
 //  - 목록 아래 위치 변경 버튼 (전투 밖). 누른 뒤 목록의 캐릭터를 클릭하면 교환 요청 (RunPositionSwap.cs)
-//  - 내 캐릭터 항목의 체력바에 흰색 둥근 테두리 (BorderWidth 두께, CornerRadius 둥글기)
+//  - 내 캐릭터 항목의 체력바 오른쪽에 왼쪽을 가리키는 노란 삼각형 (위치를 바꾸면 따라감)
+//    크기·색은 아래 Marker 상수로 조절
 // ============================================================================
 [HarmonyPatch(typeof(NMultiplayerPlayerStateContainer), nameof(NMultiplayerPlayerStateContainer.Initialize))]
 public static class PlayerListPositionPatch
 {
     public const float NumberSpace = 26f; // 번호 표시 공간 (목록을 오른쪽으로 미는 거리)
     const string LabelName = "TDS_ListPositionLabel";
-    const string BorderName = "TDS_MyHpBorder";
-    const float BorderWidth = 2f;    // 테두리 두께
-    const float BorderPadding = 2f;  // 체력바와 테두리 사이 여백
-    const int CornerRadius = 6;      // 꼭짓점 둥글기
+    const string MarkerName = "TDS_MyHpMarker";
+    const float MarkerGap = 6f;       // 체력바 오른쪽 끝과 삼각형 사이 간격
+    const float MarkerWidth = 16f;    // 삼각형 가로 길이 (뾰족한 끝 → 오른쪽 변)
+    const float MarkerHeight = 22f;   // 삼각형 세로 길이 (오른쪽 변)
+    const float MarkerOutline = 2f;   // 테두리 두께
+    static readonly Color MarkerColor = Color.FromHtml("#ffc61a");        // 노란색
+    static readonly Color MarkerOutlineColor = Color.FromHtml("#7a4a00");  // 어두운 갈색 테두리
 
     static readonly AccessTools.FieldRef<NMultiplayerPlayerState, NHealthBar> HealthBar =
         AccessTools.FieldRefAccess<NMultiplayerPlayerState, NHealthBar>("_healthBar");
@@ -101,43 +105,44 @@ public static class PlayerListPositionPatch
                     r.Position.Y + r.Size.Y * 0.5f - label.Size.Y * 0.5f);
             }
 
-            // ---- 내 캐릭터 체력바 흰색 테두리 ----
-            if (LocalContext.IsMe(state.Player)) UpdateMyBorder(state);
+            // ---- 내 캐릭터 표시 (체력바 오른쪽 노란 삼각형) ----
+            if (LocalContext.IsMe(state.Player)) UpdateMyMarker(state);
         }
     }
 
-    static void UpdateMyBorder(NMultiplayerPlayerState state)
+    static void UpdateMyMarker(NMultiplayerPlayerState state)
     {
         var bar = HealthBar(state)?.HpBarContainer;
         if (bar == null || !GodotObject.IsInstanceValid(bar)) return;
 
-        var border = state.GetNodeOrNull<Panel>(BorderName);
-        if (border == null)
+        var marker = state.GetNodeOrNull<Node2D>(MarkerName);
+        if (marker == null)
         {
-            // 속은 비우고 테두리만 그리는 둥근 사각형
-            var style = new StyleBoxFlat
+            // 왼쪽을 가리키는 삼각형: (0,0)이 뾰족한 끝
+            var tri = new[]
             {
-                DrawCenter = false,
-                BorderColor = Colors.White,
-                AntiAliasing = true,
+                new Vector2(0f, 0f),
+                new Vector2(MarkerWidth, -MarkerHeight * 0.5f),
+                new Vector2(MarkerWidth, MarkerHeight * 0.5f),
             };
-            style.SetBorderWidthAll((int)BorderWidth);
-            style.SetCornerRadiusAll(CornerRadius);
-
-            border = new Panel
+            marker = new Node2D { Name = MarkerName };
+            marker.AddChild(new Polygon2D { Polygon = tri, Color = MarkerColor, Antialiased = true });
+            marker.AddChild(new Line2D
             {
-                Name = BorderName,
-                MouseFilter = Control.MouseFilterEnum.Ignore,
-            };
-            border.AddThemeStyleboxOverride("panel", style);
-            state.AddChild(border);
+                Points = tri,
+                Closed = true,
+                Width = MarkerOutline,
+                DefaultColor = MarkerOutlineColor,
+                Antialiased = true,
+                JointMode = Line2D.LineJointMode.Round,
+            });
+            state.AddChild(marker);
         }
 
-        // 체력바 크기가 바뀌어도 따라가도록 매 프레임 맞춤
-        Rect2 r = bar.GetGlobalRect().Grow(BorderPadding);
-        border.GlobalPosition = r.Position;
-        border.Size = r.Size;
-        border.Visible = bar.IsVisibleInTree();
+        // 체력바 오른쪽 끝, 세로 가운데 (위치를 바꿔 목록 순서가 바뀌어도 매 프레임 따라감)
+        Rect2 r = bar.GetGlobalRect();
+        marker.GlobalPosition = new Vector2(r.End.X + MarkerGap, r.Position.Y + r.Size.Y * 0.5f);
+        marker.Visible = bar.IsVisibleInTree();
     }
 }
 
