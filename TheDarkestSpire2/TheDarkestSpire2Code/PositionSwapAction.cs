@@ -20,6 +20,8 @@ namespace TheDarkestSpire2.TheDarkestSpire2Code;
 //  세 행동 모두 게임의 행동 대기열(카드 사용, 턴 종료와 같은 방식)로 실행되므로
 //  호스트가 순서를 정하고 모든 플레이어의 게임에서 똑같이 처리됨.
 //  요청은 요청한 플레이어의 '그 턴' 동안만 유효 (턴이 바뀌면 자동 무효)
+//  요청은 동시에 1개만: 누군가의 요청이 대기 중이면 다른 사람의 새 요청은 무시
+//  (요청자·요청받은 사람이 아닌 나머지는 버튼 글자가 빨간색, 누를 수 없음)
 //  ※ 에너지는 수락될 때 요청자에게서 소모. 그때 에너지가 없으면 수락 실패
 //  ※ 모든 플레이어가 이 모드를 설치해야 함
 // ============================================================================
@@ -86,6 +88,25 @@ public static class PositionSwapRequests
         return me.Creature.CombatState?.Players.FirstOrDefault(p => p.NetId == r.Target);
     }
 
+    /// <summary>지금 대기 중인 유효한 요청 (요청자, 대상). 없으면 null</summary>
+    public static (Player requester, Player target)? GetActive(Player any)
+    {
+        var map = Map(any, false);
+        var combat = any.Creature?.CombatState;
+        if (map == null || combat == null) return null;
+        foreach (var kv in map.OrderBy(kv => kv.Value.Order))
+        {
+            var requester = combat.Players.FirstOrDefault(p => p.NetId == kv.Key);
+            var target = combat.Players.FirstOrDefault(p => p.NetId == kv.Value.Target);
+            if (requester != null && target != null && IsValid(requester, kv.Value)) return (requester, target);
+        }
+        return null;
+    }
+
+    /// <summary>다른 두 사람 사이의 요청이 대기 중이라 나는 요청할 수 없는지</summary>
+    public static bool BlockedFor(Player me) =>
+        GetActive(me) is { } a && a.requester != me && a.target != me;
+
     /// <summary>나에게 온 가장 최근의 유효한 요청을 보낸 플레이어 (없으면 null)</summary>
     public static Player? GetIncoming(Player me)
     {
@@ -118,7 +139,9 @@ public class PositionSwapRequestAction : GameAction
     protected override Task ExecuteAction()
     {
         var target = _player.Creature?.CombatState?.Players.FirstOrDefault(p => p.NetId == _targetNetId);
-        if (target == null || target == _player || !_player.Creature!.IsAlive || !target.Creature.IsAlive)
+        // 다른 사람의 요청이 이미 대기 중이면 무시 (요청은 동시에 1개만)
+        bool otherPending = PositionSwapRequests.GetActive(_player) is { } a && a.requester != _player;
+        if (target == null || target == _player || !_player.Creature!.IsAlive || !target.Creature.IsAlive || otherPending)
         {
             MainFile.Logger.Info($"[PositionSwap] 요청 무시: {_player.NetId} → {_targetNetId}");
             return Task.CompletedTask;

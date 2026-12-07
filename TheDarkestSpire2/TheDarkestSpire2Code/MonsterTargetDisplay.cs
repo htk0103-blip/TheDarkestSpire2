@@ -134,13 +134,14 @@ public static class MonsterTargetDisplay
         }
     }
 
-    // 화면 좌표 그대로 그리는 그릇 (부모의 위치/크기 영향 없음), 그리기 순서는 일부러 올리지 않음(ZIndex 0)
+    // 화면 좌표 그대로 그리는 그릇 (매번 GlobalTransform을 화면 기준으로 맞춤), 그리기 순서는 일부러 올리지 않음(ZIndex 0)
+    // ※ TopLevel을 켜면 다른 모든 것 위에 그려져서 지도·설정 화면 위로 튀어나옴 → 켜지 말 것
     static Node2D ArrowLayer(NCombatRoom room)
     {
         var layer = room.GetNodeOrNull<Node2D>(LayerName);
         if (layer == null)
         {
-            layer = new Node2D { Name = LayerName, TopLevel = true, ZIndex = 0, ZAsRelative = false };
+            layer = new Node2D { Name = LayerName, ZIndex = 0, ZAsRelative = false };
             room.AddChild(layer);
         }
         // 나중에 전투 화면에 다른 것이 추가돼도 화살표가 맨 위에 오도록

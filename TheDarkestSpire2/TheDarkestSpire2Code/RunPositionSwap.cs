@@ -27,6 +27,7 @@ namespace TheDarkestSpire2.TheDarkestSpire2Code;
 //  - 무료, 무제한. 바뀐 자리는 런 끝까지 기본 자리로 유지 (PlayerPositions.SwapDefault)
 //  - 전투 중에는 버튼이 숨겨짐 (전투 중 교환은 PositionSwapButton)
 //  - 요청/수락/취소 모두 게임 행동 대기열로 동기화 (전투 밖 행동 = NonCombat)
+//  - 요청은 동시에 1개만: 다른 두 사람 사이의 요청이 대기 중이면 [위치 변경] 글자가 빨간색, 누를 수 없음
 // ============================================================================
 
 // ---------------------------------------------------------------- 요청 기록 (런별)
@@ -72,6 +73,24 @@ public static class RunPositionSwapRequests
         return me.RunState.Players.FirstOrDefault(p => p.NetId == r.Target);
     }
 
+    /// <summary>지금 대기 중인 요청 (요청자, 대상). 없으면 null</summary>
+    public static (Player requester, Player target)? GetActive(Player any)
+    {
+        var map = Map(any, false);
+        if (map == null) return null;
+        foreach (var kv in map.OrderBy(kv => kv.Value.Order))
+        {
+            var requester = FindPlayer(any, kv.Key);
+            var target = FindPlayer(any, kv.Value.Target);
+            if (requester != null && target != null) return (requester, target);
+        }
+        return null;
+    }
+
+    /// <summary>다른 두 사람 사이의 요청이 대기 중이라 나는 요청할 수 없는지</summary>
+    public static bool BlockedFor(Player me) =>
+        GetActive(me) is { } a && a.requester != me && a.target != me;
+
     public static Player? GetIncoming(Player me)
     {
         var map = Map(me, false);
@@ -100,7 +119,9 @@ public class RunPositionSwapRequestAction : GameAction
     protected override Task ExecuteAction()
     {
         var target = RunPositionSwapRequests.FindPlayer(_player, _targetNetId);
-        if (target == null || target == _player || CombatManager.Instance.IsInProgress)
+        // 다른 사람의 요청이 이미 대기 중이면 무시 (요청은 동시에 1개만)
+        bool otherPending = RunPositionSwapRequests.GetActive(_player) is { } a && a.requester != _player;
+        if (target == null || target == _player || CombatManager.Instance.IsInProgress || otherPending)
         {
             MainFile.Logger.Info($"[RunPositionSwap] 요청 무시: {_player.NetId} → {_targetNetId}");
             return Task.CompletedTask;
@@ -215,6 +236,7 @@ public static class RunPositionSwapUi
     static readonly Color ColorSelecting = new(1f, 0.85f, 0.3f);
     static readonly Color ColorAccept = new(0.5f, 1f, 0.5f);
     static readonly Color ColorWaiting = new(0.7f, 0.8f, 1f);
+    static readonly Color ColorBlockedText = new(1f, 0.2f, 0.2f); // 다른 사람 요청 대기 중 (글자색)
 
     static bool _selecting; // 대상 선택 중 (버튼을 누른 뒤 목록 클릭을 기다리는 상태)
 
@@ -224,6 +246,7 @@ public static class RunPositionSwapUi
         public Button Action = null!;
         public Player? Incoming;
         public bool Waiting;
+        public bool Blocked; // 다른 두 사람 사이의 요청이 대기 중
     }
 
     static readonly ConditionalWeakTable<NMultiplayerPlayerStateContainer, Ui> Uis = new();
@@ -290,9 +313,10 @@ public static class RunPositionSwapUi
         ui.Incoming = RunPositionSwapRequests.GetIncoming(me);
         var outgoing = RunPositionSwapRequests.GetOutgoing(me);
         ui.Waiting = outgoing != null;
+        ui.Blocked = ui.Incoming == null && outgoing == null && RunPositionSwapRequests.BlockedFor(me);
 
         // 요청이 오가면 대상 선택은 끝냄, 오른쪽 클릭도 선택 취소
-        if (ui.Incoming != null || outgoing != null || Input.IsMouseButtonPressed(MouseButton.Right))
+        if (ui.Incoming != null || outgoing != null || ui.Blocked || Input.IsMouseButtonPressed(MouseButton.Right))
             _selecting = false;
 
         if (ui.Incoming != null)
@@ -302,6 +326,10 @@ public static class RunPositionSwapUi
         else if (outgoing != null)
         {
             SetAction(ui, "요청\n취소", ColorWaiting);
+        }
+        else if (ui.Blocked)
+        {
+            SetAction(ui, "위치\n변경", ColorNormal, ColorBlockedText);
         }
         else if (_selecting)
         {
@@ -313,10 +341,12 @@ public static class RunPositionSwapUi
         }
     }
 
-    static void SetAction(Ui ui, string text, Color color)
+    static void SetAction(Ui ui, string text, Color color, Color? textColor = null)
     {
         if (ui.Action.Text != text) ui.Action.Text = text;
         ui.Action.Modulate = color;
+        ui.Action.Disabled = textColor != null; // 빨간 글자 = 누를 수 없음
+        PositionSwapButton.SetTextColor(ui.Action, textColor);
     }
 
     /// <summary>목록 클릭 처리. 대상 선택 중일 때만 동작하고, true면 원본 정보 화면을 열지 않음</summary>
@@ -345,6 +375,7 @@ public static class RunPositionSwapUi
             var sync = RunManager.Instance.ActionQueueSynchronizer;
             if (ui.Incoming != null) sync.RequestEnqueue(new RunPositionSwapAcceptAction(me, ui.Incoming.NetId));
             else if (ui.Waiting) sync.RequestEnqueue(new RunPositionSwapCancelAction(me));
+            else if (ui.Blocked) _selecting = false;
             else _selecting = !_selecting; // [위치 변경] ↔ [취소]
             return;
         }
