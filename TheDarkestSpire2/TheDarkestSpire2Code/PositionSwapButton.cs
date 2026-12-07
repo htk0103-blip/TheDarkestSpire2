@@ -63,7 +63,6 @@ public static class PositionSwapButton
             Text = TextNormal,
             CustomMinimumSize = new Vector2(96f, 72f),
             FocusMode = Control.FocusModeEnum.None,
-            ZIndex = 5,
         };
         button.AddThemeFontSizeOverride("font_size", 20);
         button.Pressed += OnButtonPressed;
